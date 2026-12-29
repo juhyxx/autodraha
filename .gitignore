@@ -1,0 +1,5 @@
+# vyrobí se spuštěním modely/auta.py
+modely/*.blend
+modely/*.blend1
+.vscode/
+.DS_Store
