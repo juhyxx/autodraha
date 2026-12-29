@@ -576,7 +576,8 @@ function knock(c, why, quiet, hit = [0, 0, 0]) {
   if (a.hm || why === 4) v.addScaledVector(b.u, 80); // od svislé plochy se odlepí
   v.x += hit[0]; v.z += hit[1]; w.y -= hit[2]; v.y += hit[3] || 0;
   c.front = why === 4; c.crashes++; c.off = 1.7; c.fx = p.x + W / 2; c.fy = p.z + H / 2; c.fz = p.y; c.q = new THREE.Quaternion().setFromRotationMatrix(m).toArray(); c.w = w.toArray(); c.fh = a.h; c.hitAt = 0; [c.fvx, c.fvz, c.fvy] = v.toArray();
-  puff(c, 14); if (!quiet) crash(c.i, why === 1 ? .55 : 1);
+  c.drop = why === 2 || why === 4 || why === 6; // padá z výšky: rána a prach přijdou, až když dopadne
+  if (!c.drop) { puff(c, 14); if (!quiet) crash(c.i, why === 1 ? .55 : 1); }
   const back = to => { c.s -= ((c.s - to) % T.L + T.L) % T.L; };
   if (why === 2) back(a.g.head.d - T.back); // na nový rozjezd před první looping
   if (a.hm) { c.slip = 0; back(a.g.d - 270); }
@@ -703,8 +704,12 @@ function tumble(c, dt) {
   }
   c.fz += Math.max(0, sink - .2) * .35;
   if (grounded > 2 && v.lengthSq() < 900 && w.lengthSq() < 4) { v.multiplyScalar(.9); w.multiplyScalar(.85); }
-  if (bang > 50 && c.off < c.hitAt - .07 || bang > 50 && !c.hitAt) { c.hitAt = c.off; if (phase !== 'menu') bounce(c.i, bang); if (bang > 160) puff(c, 4); }
+  if (bang > 50 && c.off < c.hitAt - .07 || bang > 50 && !c.hitAt) { c.hitAt = c.off; thud(c, bang); if (bang > 160) puff(c, 4); }
   c.q = q.normalize().toArray(); c.w = w.toArray(); [c.fvx, c.fvz, c.fvy] = v.toArray(); c.fh = Math.atan2(nose.z, nose.x);
+}
+function thud(c, v) { // náraz za letu; první tvrdý dopad po pádu z výšky je hlavní rána, škrtnutí cestou jen ťukne
+  const first = c.drop && v > 150; if (first) { c.drop = false; puff(c, 10); }
+  if (phase !== 'menu') first ? crash(c.i, clamp(v / 420, .35, 1)) : bounce(c.i, v);
 }
 function topple(dt) { // povalená značka zůstane ležet až do dalšího závodu
   for (const o of T.signs) {
@@ -737,7 +742,7 @@ function shove(c) {
     }
     const m = Math.min(k.deep, 4) * (out ? .5 : 1);
     for (const [e, d, sign] of p || !out ? [[c, k.a, -1]] : [[c, k.a, -1], [b, k.b, 1]]) { e.fx += sign * k.nx * m; e.fy += sign * k.ny * m; e.fvx += d[0]; e.fvy += d[1]; e.w[1] -= d[2]; e.fvz += d[3]; }
-    if (k.hit > 60 && phase !== 'menu') bounce(c.i, k.hit);
+    if (k.hit > 60) thud(c, k.hit);
   }
 }
 function basis(s, o) {
@@ -1065,13 +1070,20 @@ function surfaces() {
   const shine = p.fromScene(s2, .004).texture; p.dispose();
   // Jeden materiál pro celé auto: drsnost, kovovost a sílu odlesku nese každý vrchol (záporný odlesk = svítí).
   const one = new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, side: THREE.DoubleSide, shadowSide: THREE.BackSide}); // oboustranně: plechy a disky kol jsou tenké plochy
+  const low = one.clone(); // karoserie: co míří dolů a je nízko, je podvozek z tmavého stříbrného kovu
+  low.customProgramCacheKey = () => 'podvozek'; low.onBeforeCompile = q => {
+    one.onBeforeCompile(q);
+    q.vertexShader = q.vertexShader.replace('varying vec3 vSurf;', 'varying vec3 vSurf; varying vec2 vLow;').replace('vSurf = surf;', 'vSurf = surf; vLow = vec2(normal.y, position.y);');
+    q.fragmentShader = q.fragmentShader.replace('varying vec3 vSurf;', 'varying vec3 vSurf; varying vec2 vLow;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat edge = max(fwidth(vLow.x), .002), belly = step(0., vSurf.z) * step(vLow.y, 5.6) * (1. - smoothstep(-edge, edge, vLow.x + .5)); srf = mix(vSurf, vec3(.36, 1., 1.15), belly); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.125, .127, .132), belly);');
+  };
   one.onBeforeCompile = q => {
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 surf; varying vec3 vSurf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf;');
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSurf;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
-      .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('* envMapIntensity;', '* envMapIntensity * max(vSurf.z, 0.);'))
-      .replace('#include <emissivemap_fragment>', 'if (vSurf.z < 0.) { totalEmissiveRadiance = vColor.rgb; diffuseColor.rgb = vec3(0.); }');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSurf; vec3 srf;').replace('#include <color_fragment>', 'srf = vSurf;\n#include <color_fragment>').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = srf.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = srf.y;')
+      .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('* envMapIntensity;', '* envMapIntensity * max(srf.z, 0.);'))
+      .replace('#include <emissivemap_fragment>', 'if (srf.z < 0.) { totalEmissiveRadiance = vColor.rgb; diffuseColor.rgb = vec3(0.); }');
   };
-  SURF = {one, s: new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, roughness: .04, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5}), env, shine};
+  SURF = {one, low, s: new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, roughness: .04, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5}), env, shine};
 }
 const SHINE = {l: [.24, 0, .75], m: [.85, 0, .5], k: [.17, 1, 1.25], g: [.06, 0, 1.1], e: [1, 0, -1]};
 // Rozmístění samolepek na společném archu: [x, y, šířka, výška]
@@ -1115,7 +1127,7 @@ function guide() {
 }
 function body(id, col) { // skupina: karoserie a čtyři kola
   const A = AUTA[id], G = geometry(id, col), g = new THREE.Group(), wheels = [];
-  const fill = (to, set) => { for (const cls in set) { const e = new THREE.Mesh(set[cls], cls === 'decal' ? stickers(id) : SURF[cls]); e.castShadow = cls === 'one'; e.receiveShadow = cls !== 's'; to.add(e); } };
+  const fill = (to, set) => { for (const cls in set) { const e = new THREE.Mesh(set[cls], cls === 'decal' ? stickers(id) : SURF[cls === 'one' && set === G.body ? 'low' : cls]); e.castShadow = cls === 'one'; e.receiveShadow = cls !== 's'; to.add(e); } };
   fill(g, G.body);
   for (const [n, x, y, z] of A.wheels) { const w = new THREE.Group(), h = new THREE.Group(); w.position.set(x, y, z); w.rotation.order = 'YXZ'; if (z > 0) h.rotation.y = Math.PI; fill(h, G[n]); w.add(h); g.add(w); wheels.push({w, r: y, front: x > -12}); }
   const w = new THREE.Mesh(guide(), SURF.one); w.castShadow = w.receiveShadow = true; g.add(w); wheels.push({w, r: Infinity, front: true}); // natáčí se s drážkou, ale neotáčí se
@@ -1151,7 +1163,7 @@ function light() {
   sun.intensity = night ? 1.1 : 2.3; sun.color.set(night ? 0xa9c2ff : 0xfff3dc); big.sky.color.set(night ? 0x1b3566 : 0xbfe6ff); big.wall.color.set(night ? 0x46587f : 0xffffff); scene.background.set(night ? 0x141d30 : 0xffe3a6);
   carM.forEach(c => c.lamp.visible = night);
   for (const m of Object.values(skin)) if (m.userData?.env) m.envMapIntensity = m.userData.env * (night ? m.userData.night || .4 : 1);
-  if (SURF) for (const [k, v] of [['one', 1], ['s', 1.5]]) SURF[k].envMapIntensity = v * (night ? .4 : 1);
+  if (SURF) for (const [k, v] of [['one', 1], ['low', 1], ['s', 1.5]]) SURF[k].envMapIntensity = v * (night ? .4 : 1);
 }
 
 /* ---------- Kamery ---------- */
