@@ -47,9 +47,15 @@ body:not(.racing) #look{background:var(--card);border-color:var(--line)}header #
 #mini svg{display:block;width:100%}#mini path{fill:none;stroke:#fff;stroke-width:26;stroke-linejoin:round}#mini circle{stroke:#0c1f36;stroke-width:9}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;pointer-events:none;text-align:center}
-#lamps{display:flex;gap:10px;padding:12px 16px;border-radius:14px;background:#0c1f36;box-shadow:6px 8px 0 #0005}
-#lamps i{width:42px;height:42px;border-radius:50%;background:#33475e;box-shadow:inset -4px -5px 0 #0004}
-#lamps i.r{background:#ff2b45}#lamps i.g{background:#35d46a}
+/* Startovní světla: černá plechová skříňka se šroubky a tři velké LED v kovových objímkách. */
+#lamps{--s:radial-gradient(circle closest-side,#d3dae1,#79828d 60%,#2a2f36 80%,#0000);display:flex;gap:16px;padding:18px 30px;border-radius:12px;border:1px solid #000;
+  background:var(--s) 7px 7px/10px 10px,var(--s) calc(100% - 7px) 7px/10px 10px,var(--s) 7px calc(100% - 7px)/10px 10px,var(--s) calc(100% - 7px) calc(100% - 7px)/10px 10px,linear-gradient(#3a4049,#1d2127 12%,#14171c 88%,#0a0c0f);background-repeat:no-repeat;
+  box-shadow:inset 0 1px 0 #ffffff40,inset 0 -2px 3px #000a,0 10px 24px #0008}
+#lamps i{position:relative;width:62px;height:62px;border-radius:50%;background:conic-gradient(from 30deg,#f4f7fa,#7d8792 14%,#dfe5ea 27%,#59626c 42%,#cdd5dc 55%,#6d7782 70%,#eef2f5 84%,#808a95 93%,#f4f7fa);box-shadow:0 2px 4px #000c,inset 0 0 0 1px #0006}
+#lamps i::before{content:"";position:absolute;border-radius:50%;inset:7px;box-shadow:0 0 0 2px #0b0d10;background:radial-gradient(circle closest-side,#474e57,#343a42 55%,#1b1f24)}
+#lamps i.r::before{background:radial-gradient(circle closest-side,#ff9484,#ff5a50 30%,#ff2834 65%,#e30a1c);box-shadow:0 0 0 2px #3a0207,0 0 16px 2px #ff3040b0,0 0 34px 8px #ff203050}
+#lamps i.g::before{background:radial-gradient(circle closest-side,#a4ffb8,#5cf383 30%,#1fdc5a 65%,#08b844);box-shadow:0 0 0 2px #022e12,0 0 16px 2px #2eea6cb0,0 0 34px 8px #1fe06050}
+@media(max-width:620px),(max-height:480px){#lamps{gap:12px;padding:14px 26px}#lamps i{width:50px;height:50px}#lamps i::before{inset:6px}}
 #msg{font-size:clamp(28px,5vw,52px);background:#0c1f36;color:#fff;padding:6px 22px 9px;border-radius:10px}
 
 /* Komiksový vzhled: rámečky, bubliny a citoslovce při nárazu. */
@@ -100,6 +106,11 @@ fieldset label:has(:focus-visible){outline:3px solid var(--red);outline-offset:2
 .pl input:disabled{border-color:transparent;opacity:1;-webkit-text-fill-color:currentColor}
 .lap{font-size:40px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lap small{font-size:20px}
+/* Mechanické počítadlo kol: číslice na otočných válečcích za okénkem. */
+.odo{display:inline-flex;gap:.05em;padding:.06em;margin:-.12em .1em -.12em 0;border-radius:.14em;vertical-align:-.1em;font-size:.94em;background:linear-gradient(#eef2f5,#8d97a1 30%,#5c656f 70%,#aab3bb);box-shadow:0 1px 2px #0008,inset 0 0 0 1px #0004;font-style:normal}
+.odo>span{position:relative;display:block;width:.68em;height:1.04em;overflow:hidden;border-radius:.06em;background:#15181c;color:#f6f3ea}
+.odo>span::after{content:"";position:absolute;inset:0;background:linear-gradient(#000d,#0004 24%,#ffffff24 44%,#0000 58%,#0005 78%,#000d);box-shadow:inset 0 0 0 1px #000b}
+.odo b{display:block;font-weight:800;text-align:center;will-change:transform}.odo i{display:block;height:1.04em;line-height:1.02;font-style:normal}
 .inf{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:12px;border-radius:6px;background:#0003;overflow:hidden;margin-top:3px}
 .bar b{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:0 0;background:currentColor}
@@ -129,7 +140,7 @@ td:first-child,th:first-child{text-align:left}td:first-child{font-weight:700}td 
   h1{font-size:28px}header{padding:8px 12px 0;gap:6px;flex-wrap:wrap}#fMag{order:3;flex:1 1 100%;padding-bottom:8px}#fMag>div{flex:1;grid-template-columns:52px 1fr 52px}header button{padding:0 10px;font-size:15px}header button{white-space:nowrap}.racing h1{display:none}#clock{font-size:30px}#run{flex:1}
   #tracks{grid-template-columns:minmax(0,1fr)}#fTrack{height:66px}#fTrack svg{width:92px;height:56px}#tName{font-size:24px}#tracks p{font-size:14px;line-height:1.3;min-height:5.2em}
   #opts{gap:6px}#opts fieldset,#opts #fView{flex:1 1 100%}#opts legend{width:70px}.racing #snd,.racing #sky,.racing #look{display:none}#setup,#tracks{gap:6px}
-  .pl{padding:8px 12px;gap:2px 8px}.gas{width:78px;height:106px}.lap{font-size:32px}.lap small{font-size:17px}
+  .pl{padding:8px 12px;gap:2px 8px}.gas{width:78px;height:106px}.lap{font-size:26px;line-height:1.3}.lap small{font-size:15px}
   .pl input{font-size:20px}.inf{font-size:13px}.many .pl{padding:6px}.pick img{height:46px}.pick button{width:30px;font-size:30px;padding-inline:4px}.stat{font-size:12px;gap:0 5px}.pick2{font-size:13px;gap:4px}.pick2 button{width:30px;height:26px}.many .pl input{font-size:17px}.many .lap{font-size:26px}
   th,td{font-size:14px;padding:8px 3px}#win,#res{padding-inline:16px}
 }
@@ -145,6 +156,7 @@ footer{position:relative}.racing footer{touch-action:none}
   .racing .duo input{grid-column:auto;height:34px;min-height:0;border-color:transparent}.racing #pls:not(.many) .inf{white-space:nowrap;overflow:hidden}.racing:has(#pls:not(.many)) #panes b{display:none}
   .racing .duo .lap{font-size:32px}.racing .duo .skid{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;line-height:1.2}.racing .duo .spd{display:none}.racing .duo .bar{margin:0;height:8px}}
 @media(min-width:621px) and (max-width:1000px){.racing .duo .dial{width:104px;height:104px}.racing .duo .gas{width:76px;height:104px}.racing .duo>div{grid-template-columns:minmax(0,1fr) auto;gap:0 8px}.racing .duo input{font-size:22px}.racing .duo .lap{font-size:26px}.racing .duo .lap small,.racing .duo .lap+.inf{display:none}}
+@media(min-width:621px) and (max-width:780px){.racing .duo input{display:none}.racing .duo .lap{grid-column:1/-1}.racing:has(#pls:not(.many)) #panes b{display:block}}
 @media(min-width:1001px){.racing .many .pl{height:90px;grid-template-rows:80px;padding-block:5px}
   .racing .many .gas{align-self:end}.racing .many .pl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:center}
   .racing .many .lap{font-size:28px;text-align:right}.racing .many input{font-size:22px}.racing .many .inf{line-height:1.25}.racing .many #pls .inf:not(.skid),.racing .many .lap+.inf{grid-column:1/-1}.racing .many .bar{height:7px;margin-top:2px}}
@@ -395,7 +407,7 @@ function seats() {
     <div class="pick2"><span id="car${i}"></span><button id="own${i}" aria-label="Player colour"></button></div>
     <div class="stat"><span>Speed</span><div class="bar"><b id="kv${i}"></b></div><span>Grip</span><div class="bar"><b id="kg${i}"></b></div></div>
     ${n === 2 ? `<div class="thumbs">${FLEET.map(id => `<button id="t${i}${id}" title="${AUTA[id].title}" aria-label="${AUTA[id].title}"><img alt="" width="420" height="200"></button>`).join('')}</div>` : ''}
-    <div class="lap big" id="lap${i}"></div>
+    <div class="lap big" id="lap${i}" role="group"></div>
     <div class="inf" id="inf${i}"></div>
     <div class="inf skid spd"><span id="kmh${i}">0</span> cm/s<div class="bar"><b id="spb${i}"></b></div></div>
     <div class="inf skid">Slide<div class="bar"><b id="slip${i}"></b></div></div></div>
@@ -435,7 +447,7 @@ const fmt = (t, d = 1) => { const u = 10 ** d, n = Math.floor(t * u + 1e-6), m =
 const sec = t => t ? t.toFixed(2) + ' s' : '–';
 
 function say(t) { $('msg').hidden = !t; $('msg').textContent = t || ''; }
-function lamps(n, green) { $('lamps').hidden = n < 0; [...$('lamps').children].forEach((e, i) => e.className = green ? 'g' : i < n ? 'r' : ''); lampM.forEach((m, i) => { const c = green ? 0x35d46a : i < n ? 0xff2b45 : 0x33475e; m.color.set(c); m.emissive.set(green || i < n ? c : 0); }); }
+function lamps(n, green) { $('lamps').hidden = n < 0; [...$('lamps').children].forEach((e, i) => e.className = green ? 'g' : i < n ? 'r' : ''); lampM.forEach((m, i) => { const on = green || i < n, c = green ? 0x10d43c : 0xff2030; m.color.set(on ? 0x300408 : 0x3a4048); if (green) m.color.set(0x04300e); m.emissive.set(on ? c : 0); m.glow.visible = on; m.glow.material.color.set(c); }); }
 function mode(p) {
   phase = p; const m = p === 'menu';
   $('setup').hidden = $('tracks').hidden = $('fMag').hidden = !m; $('run').hidden = m; document.body.classList.toggle('racing', !m);
@@ -476,12 +488,22 @@ function results() {
 
 const nth = n => n + ['st', 'nd', 'rd', 'th'][n - 1];
 const put = (id, t) => { if (lastTxt[id] !== t) { lastTxt[id] = t; $(id).innerHTML = t; } };
+const DRUM = `<span><b>${[...'01234567890'].map(n => `<i>${n}</i>`).join('')}</b></span>`;
+const wheel = [0, 0, 0, 0]; let rolled = 0, turnBy = 0;
+// Válečky se dotočí na číslo kola; desítky se pohnou jen spolu s přechodem 9 → 0, jako u starého tachometru.
+function roll(c, menu) {
+  const i = c.i, to = Math.min(save.laps, c.lap + 1); if (menu) { wheel[i] = 0; return; } if (c.done) { $('lap' + i).removeAttribute('aria-label'); return; }
+  if (wheel[i] > to) wheel[i] = 0; wheel[i] = calm.matches ? to : Math.min(to, wheel[i] + turnBy);
+  const x = wheel[i], n = Math.floor(x), f = x - n, e = n + f * f * (3 - 2 * f), ones = e % 10, tens = Math.floor(e / 10) + Math.max(0, ones - 9);
+  [tens, ones].forEach((v, k) => { const b = $('lap' + i).firstChild.children[k].firstChild, s = `translateY(${(-v * 1.04).toFixed(3)}em)`; if (b.dataset.s !== s) b.dataset.s = b.style.transform = s; });
+  const box = $('lap' + i), label = `Lap ${to} of ${save.laps}`; if (box.getAttribute('aria-label') !== label) box.setAttribute('aria-label', label);
+}
 let tock = 0;
 function panels() {
-  const m = phase === 'menu';
+  const m = phase === 'menu', now = performance.now(); turnBy = Math.min(.1, (now - rolled) / 1000) * 2.4; rolled = now;
   for (const c of cars) {
     const p = place(c);
-    put('lap' + c.i, c.done ? `${nth(p)} <small>finished</small>` : `${Math.min(save.laps, c.lap + 1)}/${save.laps} <small>lap</small>`);
+    put('lap' + c.i, c.done ? `${nth(p)} <small>finished</small>` : `<span class="odo" aria-hidden="true">${DRUM}${DRUM}</span>/${save.laps}`); roll(c, m);
     put('inf' + c.i, m ? 'Wins: ' + save.wins[c.i] : c.off ? 'Off track' : c.stall ? 'False start' : phase === 'count' ? 'Get ready' : nth(p) + ' place' + (c.best ? ' · ' + sec(c.best) : ''));
     $('slip' + c.i).style.transform = `scaleX(${m ? 0 : c.off ? 1 : Math.min(1, c.slip)})`;
     $('gas' + c.i).classList.toggle('on', held[c.i].size > 0);
@@ -821,11 +843,26 @@ function ribbon(fa, fb, a, b, m, unit = 78, cast = true) {
 }
 function runs(test) { const out = []; let a = null; for (let s = 0; s <= T.L; s += 6) { const ok = s + 6 <= T.L && test(s); if (ok && a === null) a = s; if (!ok && a !== null) { out.push([a, Math.min(T.L, s)]); a = null; } } return out; }
 
-/* Pokoj: parkety, trávník, stěny a okno. */
+/* Okolí: trávník leží na světle šedé ploše se čtvercovou sítí, která vede až k obzoru, nad ní je modrá obloha. */
 function room() {
-  const g = new THREE.Group(); scene.add(g); pile = new Map();
-  const wood = tex(1024, 1024, (c, w, h) => { const r = rng(5), q = ['#c98f55', '#d29a60', '#bf844b', '#cd955b']; for (let y = 0; y < 8; y++) for (let x = -1; x < 3; x++) { const X = x * 512 + (y % 2) * 256; c.fillStyle = q[r() * 4 | 0]; c.fillRect(X, y * 128, 512, 128); c.strokeStyle = '#8f5d30'; c.lineWidth = 3; c.strokeRect(X, y * 128, 512, 128); c.lineWidth = 1.5; c.strokeStyle = '#a56e3a55'; for (let i = 0; i < 5; i++) { const Y = y * 128 + 14 + i * 24; c.beginPath(); c.moveTo(X + 8, Y); c.bezierCurveTo(X + 170, Y + r() * 16 - 8, X + 340, Y + r() * 16 - 8, X + 504, Y); c.stroke(); } } }, 14, 12);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9200, 7600), mat(0xffffff, {map: wood, shininess: 40})); floor.rotation.x = -Math.PI / 2; floor.position.y = -2; floor.receiveShadow = true; g.add(floor);
+  const g = new THREE.Group(); scene.add(g);
+  const ground = big.floor = new THREE.MeshLambertMaterial(); big.net = {far: {value: scene.background}, ink: {value: new THREE.Color()}, mat: {value: new THREE.Vector3(0, 915, 670)}};
+  ground.onBeforeCompile = q => {
+    Object.assign(q.uniforms, big.net);
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vNet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNet = (modelMatrix * vec4(position, 1.)).xz;');
+    // Čára je v dálce široká aspoň jeden bod a úměrně tomu bledne, takže síť nebliká a je vidět daleko.
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vNet; uniform vec3 far, ink, mat;
+      float net(vec2 p, float w) { vec2 d = max(fwidth(p), 1e-5), k = clamp(d, vec2(w), vec2(.5)), a = d * 1.2, g = abs(fract(p - .5) - .5) * 2.; g = (1. - smoothstep(k - a, k + a, g)) * pow(w / k, vec2(.45)); g = mix(g, vec2(w), clamp(d * 2. - .6, 0., 1.)); return max(g.x, g.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 e = abs(vNet - vec2(mat.x + 8., 5.)) - mat.yz + 90.; diffuseColor.rgb *= 1. - .3 * exp(-max(length(max(e, 0.)) - 90., 0.) / 16.); // měkký stín pod okrajem trávníku`)
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb = mix(min(gl_FragColor.rgb, 1.) * mix(vec3(1.), ink, net(vNet / 200., .02)), far, smoothstep(2500., 11000., length(vNet - cameraPosition.xz)));');
+  };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(32000, 32000), ground); floor.rotation.x = -Math.PI / 2; floor.position.y = -2; floor.receiveShadow = true; g.add(floor);
+  // Obloha je nekonečně daleko: koule kolem každé kamery, od světlého obzoru k modré nahoře.
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 24), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {far: big.net.far, top: big.top = {value: new THREE.Color()}},
+    vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position.z = gl_Position.w * .999999; }',
+    fragmentShader: 'uniform vec3 far, top; varying vec3 way; void main() { gl_FragColor = vec4(mix(far, top, pow(smoothstep(-.02, .42, normalize(way).y), .6)), 1.);\n#include <colorspace_fragment>\n}'})); sky.frustumCulled = false; g.add(sky);
   const rr = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h); s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h); return new THREE.ShapeGeometry(s, 10); };
   // Trávník: posekané pruhy a jednotlivá stébla; kreslí se i přes okraj, aby textura navazovala.
   const lawn = tex(1024, 1024, (c, w) => {
@@ -835,16 +872,7 @@ function room() {
   }, 1 / 260, 1 / 260);
   big.lawn = [];
   for (const [w, h, y, m] of [[915, 670, -1, mat(0x2c5a22, {shininess: 4})], [903, 658, 0, mat(0xffffff, {map: lawn, shininess: 2})]]) { const e = new THREE.Mesh(rr(w, h, 90), m); e.rotation.x = -Math.PI / 2; e.position.y = y; e.receiveShadow = true; g.add(e); big.lawn.push(e); }
-  const paper = tex(256, 256, (c, w) => { c.fillStyle = '#ffe3a6'; c.fillRect(0, 0, w, w); c.fillStyle = '#ffd98c'; c.fillRect(0, 0, w / 2, w); }, 32, 1);
-  for (const [x, z, ry, w] of [[0, -3800, 0, 9200], [0, 3800, Math.PI, 9200], [-4600, 0, Math.PI / 2, 7600], [4600, 0, -Math.PI / 2, 7600]]) {
-    const e = new THREE.Mesh(new THREE.PlaneGeometry(w, 3400), big.wall ??= new THREE.MeshBasicMaterial({map: paper})); e.position.set(x, 1698, z); e.rotation.y = ry; g.add(e);
-    put3(G.box, M(0xffffff), x * .997, 60, z * .997, w, 124, 24, turn(0, ry, 0));
-  }
-  // Okno.
-  const wd = M(0xf4f7fa);
-  g.add(Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1600), big.sky = new THREE.MeshBasicMaterial({color: 0xbfe6ff})), {name: 'okno'})); g.children.at(-1).position.set(-80, 1800, -3786);
-  for (const [x, y, w, h] of [[-80, 2620, 1560, 80], [-80, 980, 1640, 100], [-820, 1800, 80, 1720], [660, 1800, 80, 1720], [-80, 1800, 48, 1640], [-80, 1920, 1440, 48]]) put3(G.box, wd, x, y, -3770, w, h, 60);
-  flush(g, false); g.traverse(e => { e.renderOrder = 2; }); // pokoj se kreslí až po trati a autech, zakrytá místa se tak nepočítají dvakrát
+  g.traverse(e => { e.renderOrder = 2; }); // okolí se kreslí až po trati a autech, zakrytá místa se tak nepočítají dvakrát
 }
 
 const clear = (X, Y, d, skip) => !T.line.some(q => (q.x - X) ** 2 + (q.y - Y) ** 2 < d * d && !(skip && skip(q)));
@@ -1023,9 +1051,14 @@ function build() {
   put3(G.box, M(0x0c1f36), 0, by, 0, 8, 26, w * 2 + 8, null, gate);
   skin.sign ??= mat(0xffffff, {map: tex(1024, 160, (c, w, h) => { for (let x = 0; x < 32; x++) for (let y = 0; y < 5; y++) { c.fillStyle = (x + y) % 2 ? '#fff' : '#0c0f14'; c.fillRect(x * 32, y * 32, 32, 32); } c.fillStyle = '#d9102b'; c.fillRect(232, 0, 560, h); c.fillStyle = '#fff'; c.font = 'italic 800 130px "Barlow Condensed","Arial Narrow",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SLOT RACING', 512, 86, 530); })});
   for (const e of [-1, 1]) put3(G.plane, skin.sign, e * 4.3, by, 0, w * 2 + 4, 22, 1, turn(0, e * Math.PI / 2, 0), gate);
-  lampM = [0, 1, 2].map(i => { const m = mat(0x33475e, {shininess: 90}); put3(G.ball, m, -7, by - 21, (i - 1) * 20, 7, 7, 7, null, gate); return m; }); put3(G.box, M(0x0c1f36), -2, by - 21, 0, 8, 18, 64, null, gate);
+  // Tři LED: kovová objímka, kopule a záře kolem rozsvícené.
+  skin.glow ??= tex(64, 64, (c, w) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, '#ffffff70'); g.addColorStop(.4, '#ffffff48'); g.addColorStop(.7, '#ffffff14'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+  lampM = [0, 1, 2].map(i => {
+    const m = mat(0x3a4048, {shininess: 140, specular: 0x888888}), z = (i - 1) * 21; put3(G.cyl, skin.zinc, -7, by - 21, z, 8.6, 3.4, 8.6, turn(0, 0, Math.PI / 2), gate); put3(G.ball, m, -8.2, by - 21, z, 2.6, 6.8, 6.8, null, gate);
+    const e = m.glow = new THREE.Mesh(new THREE.PlaneGeometry(27, 27), new THREE.MeshBasicMaterial({map: skin.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending})); e.applyMatrix4(new THREE.Matrix4().compose(V(-11.2, by - 21, z), turn(0, -Math.PI / 2, 0), V(1, 1, 1)).premultiply(gate)); e.visible = false; e.renderOrder = 4; world.add(e); return m; });
+  put3(G.box, M(0x14171c), -2, by - 21, 0, 8, 21, 68, null, gate);
   power(); sew(); flush(world);
-  for (const e of big.lawn) { const half = (T.box.x1 - T.box.x0) / 2 + 30; e.scale.x = Math.max(1, half / 915); e.position.x = half > 915 ? (T.box.x0 + T.box.x1 - W) / 2 : 0; } // trávník sahá pod celou trať
+  for (const e of big.lawn) { const half = (T.box.x1 - T.box.x0) / 2 + 30; e.scale.x = Math.max(1, half / 915); e.position.x = half > 915 ? (T.box.x0 + T.box.x1 - W) / 2 : 0; if (e === big.lawn[0]) big.net.mat.value.set(e.position.x, 915 * e.scale.x, 670); } // trávník sahá pod celou trať
   const sh = sun.shadow.camera, far = Math.max(1, (T.box.x1 - T.box.x0) / 1500, (T.box.y1 - T.box.y0) / 1100); Object.assign(sh, {left: -860 * far, right: 860 * far, top: 720 * far, bottom: -720 * far}); sh.updateProjectionMatrix(); // stíny pokryjí i velkou trať
   // Auta
   fleet(); rings.forEach(e => scene.remove(e)); rings = ids.map(i => { const e = new THREE.Mesh(new THREE.RingGeometry(9.5, 14, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: COL[i], side: THREE.DoubleSide})); e.matrixAutoUpdate = false; e.visible = false; scene.add(e); return e; });
@@ -1201,7 +1234,7 @@ function light() {
   if (!R) return;
   night = isNight();
   hemi.intensity = night ? .95 : 1.9; hemi.color.set(night ? 0x8fb0ff : 0xffffff); hemi.groundColor.set(night ? 0x20283c : 0xd9b48c);
-  sun.intensity = night ? 1.1 : 2.3; sun.color.set(night ? 0xa9c2ff : 0xfff3dc); big.sky.color.set(night ? 0x1b3566 : 0xbfe6ff); big.wall.color.set(night ? 0x46587f : 0xffffff); scene.background.set(night ? 0x141d30 : 0xffe3a6);
+  sun.intensity = night ? 1.1 : 2.3; sun.color.set(night ? 0xa9c2ff : 0xfff3dc); big.floor.color.set(night ? 0x8690a8 : 0xced6e3); big.net.ink.value.set(night ? 0x8c97b0 : 0x848d98); scene.background.set(night ? 0x2f4268 : 0xdcf0ff); big.top.value.set(night ? 0x0b1326 : 0x1c8ae6);
   smoke.material.uniforms.lit.value.set(night ? 0x9fb0d2 : 0xffffff); smoke.material.uniforms.dim.value.set(night ? 0x4c5a7c : 0xb4bcc8);
   carM.forEach(c => c.lamp.visible = night);
   for (const m of Object.values(skin)) if (m.userData?.env) m.envMapIntensity = m.userData.env * (night ? m.userData.night || .4 : 1);
@@ -1259,7 +1292,7 @@ function paint(s, cam, w, h, u, pen = u) { // w, h = velikost pohledu, u = měř
           vec2 g = mat2(.7071, .7071, -.7071, .7071) * gl_FragCoord.xy / (u * 4.6); float dark = 1. - smoothstep(.1, .52, l), r = length(fract(g) - .5), e = .16 / u;
           c *= 1. - .34 * step(.02, dark) * (1. - smoothstep(-e, e, r - .43 * sqrt(dark)));
           float i = iz(vec2(0.)), w = max(1., floor(pen * .8 + .5)), k = max(1., floor(w * .75 + .5)), d = max(max(bend(vec2(w, 0.), i), bend(vec2(0., w), i)), max(bend(vec2(k, k), i), bend(vec2(k, -k), i))); // celé body, jinak by se šikmá rovina tvářila jako hrana
-          c = mix(c, vec3(.043, .039, .07), smoothstep(.005, .016, d) * min(1., .55 + pen * .3) * (1. - .65 * smoothstep(1400., 4200., 1. / i)));
+          c = mix(c, vec3(.043, .039, .07), smoothstep(.005, .016, d) * min(1., .55 + pen * .3) * (1. - .65 * smoothstep(1400., 4200., 1. / i)) * (1. - smoothstep(5000., 9000., 1. / i)));
           gl_FragColor = vec4(c, 1.);
         }`});
     const e = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), page = new THREE.Scene(); e.frustumCulled = false; page.add(e); ink = {to, m, page, eye: new THREE.Camera()};
