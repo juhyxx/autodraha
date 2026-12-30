@@ -261,11 +261,11 @@ const TRACKS = [
   {name: 'Monza 1955', ver: ' v2', tilt: 28, note: 'Road course and banked oval in one lap, passing the pit straight twice. Simplified shape.', start: .45, pts: [[1365,-30,170],[1365,325,115],[1215,480,115],[75,480,115],[75,205,115],[1020,205,220,1],[1020,730,220,1],[-165,730,260,1],[-165,-30,260,1]]},
   {name: 'AVUS 1937', ver: ' v2', tilt: 34, note: 'Berlin speed track: two straights, a banked north curve and a tight south hairpin. Simplified shape.', start: .4, pts: [[530,230,145],[285,30,310,1],[-255,30,310,1],[-255,680,310,1],[285,680,310,1],[530,480,145],[1475,480,100],[1475,230,100]]},
   {name: 'Suzuka 1962', ver: ' v3', note: 'Japan’s figure eight with esses and a bridge, before the chicane was added. Simplified shape.', start: .4, pts: [[1385,-35,130],[1385,250,110],[1110,250,130],[895,460,130],[335,460,130],[120,235,130],[-185,235,110],[-185,870,130],[630,870,100],[630,-35,125]]},
-  {name: 'Switchback', ver: ' v2', note: 'Long straights and heavy braking.', start: .45, pts: [[1390,770,170],[1390,280,140],[-190,280,105],[-190,-60,105],[1000,-60,115],[1000,110,85],[560,110,85],[560,530,85],[-190,530,95],[-190,770,95]]},
+  {name: 'Switchback', ver: ' v3', note: 'Long straights and heavy braking.', start: .45, pts: [[1390,770,170],[1390,280,140],[-190,280,105],[-190,-100,105],[1000,-100,115],[1000,110,85],[560,110,85],[560,530,85],[-190,530,95],[-190,770,95]]},
   {name: 'Loop', ver: ' v3', note: 'Hit the loop flat out and stay on the throttle, or you will drop. You can collide at the crossroads.', start: .5, level: true, loops: [{i: 8, r: 80, shift: -156, run: 640}],
     pts: [[630,-35,105],[630,260,100],[-135,260,105],[-135,-35,105],[330,-35,100],[330,500,90],[-135,500,90],[-135,740,90],[1360,584,175],[1360,-35,140]]},
-  {name: 'Garden Ring', ver: ' v3', tilt: 26, note: 'Our own circuit across the whole lawn: banked curve, esses, loop, crossroads and two bridges. Hit the loop flat out!', start: .5, over: 'bxb', loops: [{i: 8, r: 80, shift: -156, run: 600}],
-    pts: [[1665,895,195,1],[1665,505,195,1],[365,505,95],[365,160,95],[1150,160,175],[1360,5,140],[1665,5,100],[1665,-185,100],[-465,-29,95],[-465,160,95],[115,160,95],[115,340,95],[1220,340,120],[1220,700,105],[-465,700,95],[-465,515,95],[-20,515,110],[-20,895,130]]},
+  {name: 'Garden Ring', ver: ' v4', tilt: 26, note: 'Our own circuit across the whole lawn: banked curve, esses, loop, crossroads and two bridges. Hit the loop flat out!', start: .5, over: 'bxb', loops: [{i: 8, r: 80, shift: -156, run: 600}],
+    pts: [[1665,895,195,1],[1665,505,195,1],[365,505,95],[365,160,95],[1150,160,175],[1360,5,140],[1665,5,94],[1665,-185,94],[-465,-29,94],[-465,160,94],[115,160,89],[115,340,89],[1220,340,120],[1220,700,105],[-465,700,92],[-465,515,92],[-20,515,110],[-20,895,130]]},
   {name: 'Stunt Track', ver: ' v4', tilt: 45, lift: 56, hold: 1.35, note: 'Banked hairpin, double spiral, a squeeze, a vertical hammerhead, three loops and a wall ride. Slow cars fall off!', start: .671, hammer: {i: 9, rb: 70, rise: 30}, over: 'ba', helix: {i: 7, at: 365, r: 115, turns: 2, dir: 1, rise: 72, climb: 840}, slim: {i: 8, at: 310, half: 80}, loops: [{i: 10, r: 80, shift: -156, run: 480}, {i: 10, r: 80, shift: 156, run: 320}, {i: 10, r: 112, shift: -170, run: 430}],
     pts: [[180,620,110],[0,800,110],[-350,800,185,1],[-350,430,185,1],[330,430,90],[330,800,90],[700,800,90],[700,240,90],[-188,240,0],[-188,60,0],[1770,-110,365,2],[1770,620,365,2]]},
   {name: 'Stunt Track 2', ver: ' v3', tilt: 36, hold: 1.25, back: 640, hug: 1.4, note: 'Three humps, a squeeze, a flat hairpin, four big loops, a viaduct right through the middle of them and a vertical hammerhead. Ease off for the humps or you will take off, brake for the flat hairpin, keep the throttle down in the loops!', start: .4, humps: {i: 0, at: 1230, n: 3, len: 250, h: 44}, slim: {i: 1, at: 440, half: 110}, hammer: {i: 13, rb: 70, rise: 30}, loops: [{i: 4, r: 95, shift: 156, run: 740}, {i: 4, r: 95, shift: -156, run: 480}, {i: 6, r: 95, shift: 156, run: 350}, {i: 6, r: 95, shift: -156, run: 480}],
@@ -486,7 +486,7 @@ $('mPrev').onclick = () => { turnMag(-1); store(); demo(); }; $('mNext').onclick
 
 /* ---------- Stav hry ---------- */
 let T, phase = 'menu', paused = false, time = 0, count = 0, cars = [], parts = [], endAt = 0, sayOff = 0, winner = null;
-const newCar = i => ({i, ...stats(i), lane: lanes[i], s: -14, v: 0, u: 0, slip: 0, air: 0, rise: 0, tip: 0, land: 0, spin: 0, rush: 0, joint: 0, side: 1, off: 0, fx: 0, fy: 0, fz: 0, fvz: 0, q: null, w: [0, 0, 0], hitAt: 0, safe: 0, fh: 0, fvx: 0, fvy: 0, stall: 0, jump: false, lap: 0, lapAt: 0, best: 0, crashes: 0, done: 0});
+const newCar = i => ({i, ...stats(i), lane: lanes[i], s: -14, v: 0, u: 0, slip: 0, air: 0, rise: 0, tip: 0, land: 0, spin: 0, rush: 0, joint: 0, over: 0, gas: false, side: 1, off: 0, fx: 0, fy: 0, fz: 0, fvz: 0, q: null, w: [0, 0, 0], hitAt: 0, safe: 0, fh: 0, fvx: 0, fvy: 0, stall: 0, jump: false, lap: 0, lapAt: 0, best: 0, crashes: 0, done: 0});
 const fmt = (t, d = 1) => { const u = 10 ** d, n = Math.floor(t * u + 1e-6), m = Math.floor(n / u / 60), r = n - m * 60 * u; return m + ':' + String(Math.floor(r / u)).padStart(2, '0') + '.' + String(r % u).padStart(d, '0'); };
 const sec = t => t ? t.toFixed(2) + ' s' : '–';
 
@@ -590,7 +590,7 @@ function tick(dt) {
       if (c.s >= 0 && lap > c.lap || before < 0 && c.s >= 0) {
         const t = time - dt * (c.s - Math.max(0, lap) * T.L) / Math.max(1e-6, c.s - before);
         if (lap > c.lap) { const l = t - c.lapAt; if (!c.best || l < c.best) c.best = l; c.lap = lap; beep(560 + c.i * 90, .07); c.lapAt = t; }
-        if (lap >= save.laps) { c.done = t; c.lap = save.laps; if (phase === 'end') { say(nm(c.i) + ' finishes ' + nth(place(c))); sayOff = time + 2; } }
+        if (lap >= save.laps) { c.done = t; c.lap = save.laps; }
       }
     }
     if (fly && !c.done) knock(c, fly, isDemo);
@@ -613,7 +613,7 @@ function tick(dt) {
     const f = cars.filter(c => c.done);
     if (f.length) {
       const t0 = Math.min(...f.map(c => c.done)); winner = f.filter(c => c.done === t0).map(c => c.i);
-      phase = 'end'; endAt = 0; say(winner.length > 1 ? 'It’s a tie!' : nm(winner[0]) + ' finishes!'); sayOff = time + 2; beep(1040, .5);
+      phase = 'end'; endAt = 0; beep(1040, .5);
     }
   } else if (phase === 'end') {
     // Závod končí, až když dojedou všichni.
@@ -720,10 +720,27 @@ function spark(c, n, wild = 1) {
   for (let i = 0; i < n; i++) { const d = Math.random() < .7 ? Math.sign(rail) : -Math.sign(rail); sparks.push({p: p.clone(), v: b.f.clone().multiplyScalar(c.v * (.45 + Math.random() * .4)).addScaledVector(b.r, d * (60 + Math.random() * 130 * wild)).addScaledVector(b.u, 40 + Math.random() * 110 * wild), r: .7 + Math.random() * .6, t: 0, life: .16 + Math.random() * .26, spin: 0}); }
   if (sparks.length > SPARKS) sparks.splice(0, sparks.length - SPARKS);
 }
-function contact(c, dt) { // kdy to zajiskří: občas na spoji dílků, víc ve smyku, nejvíc po dopadu ze skoku
-  const j = Math.floor(c.s / 78), hop = j !== c.joint; c.joint = j; if (c.land > 60) { spark(c, 9, 1.6); spark(c, 7, 1.3); return; }
-  if (c.v < 60 || c.air > 1) return; const fast = clamp(c.v / 450, .2, 1);
-  if (hop && Math.random() < .3 * fast) spark(c, 3 + Math.random() * 4 | 0); else if (Math.random() < dt * (.35 * fast + 9 * clamp(c.slip - .08, 0, .6))) spark(c, 2 + Math.random() * 4 | 0, 1 + c.slip * .6);
+// Jak slabě kartáčky dosedají: 0 = plná tíha auta, 1 = auto je nadlehčené. V loopingu, na vrcholu hrbu, na svislé stěně a v hammerheadu.
+function loose(c) {
+  const a = T.at(c.s), v2 = c.v * c.v; if (c.air) return 1;
+  if (a.hm) return a.hm.z > 12 ? .6 : 0;
+  if (a.lp !== undefined) { const up = -Math.cos(a.lp * 2 * Math.PI); return clamp(Math.max((up + .3) * .6, 1 - (v2 / a.g.r - GZ * up) / GZ), 0, 1); }
+  if (T.walls.length && Math.abs(T.roll(c.s)) > .9) return .5;
+  return clamp(-v2 * crest(T, c.s) / GZ, 0, 1);
+}
+// Kdy to zajiskří: na spoji dílků, ve smyku, při přidání plynu, na cizích drážkách v křižovatce, při slabém kontaktu a nejvíc po dopadu ze skoku.
+// Čím rychleji auto jede, tím víc prachu kartáčky seberou a tím víc to jiskří.
+function contact(c, dt) {
+  const j = Math.floor(c.s / 78), hop = j !== c.joint, dust = clamp(c.v / 480, 0, 1.1) ** 2, wild = .6 + .6 * dust, some = q => Math.round(q * (.6 + Math.random() * .8)); c.joint = j;
+  const press = c.u > .5 && !c.gas; c.gas = c.u > .5 || c.gas && c.u > .15; // drobné cuknutí plynem nejiskří
+  if (c.land > 60) { spark(c, 2 + some(8 * dust), 1 + .6 * dust); return; }
+  if (c.air > PIN) return;
+  let slot = 0; for (const z of T.cross) if (z.level) for (const m of [z.under, z.bridge]) { const d = ((c.s - m + T.L / 2) % T.L + T.L) % T.L - T.L / 2; if (Math.abs(d) < HALF + 15) slot = 1 + lanes.filter(l => d > l).length; }
+  const cut = slot > 1 && slot !== c.over; c.over = slot; if (cut && c.v > 20) { spark(c, 1 + some(1 + 4 * dust), .8 + .4 * dust); return; }
+  const pull = c.u * (1 - c.v / VMAX / c.kv); // odběr proudu: největší při rozjezdu, v plné rychlosti skoro žádný
+  if (press) { spark(c, 1 + some(3 * pull), .7 + .3 * pull); return; }
+  const odd = 3 * clamp(pull - .4, 0, 1) + (c.v < 60 ? 0 : .3 * dust + (1 + 7 * dust) * clamp(c.slip - .08, 0, .6) + (2.5 + 3 * dust) * loose(c));
+  if (hop && c.v > 60 && Math.random() < .04 + .24 * dust || Math.random() < dt * odd) spark(c, 1 + some(6 * dust + 2 * clamp(pull - .4, 0, 1)), wild + c.slip * .4);
 }
 function arcs() {
   const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(2, 2); g.index = p.index; g.attributes.position = p.attributes.position; g.instanceCount = 0;
