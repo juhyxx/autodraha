@@ -486,7 +486,7 @@ $('mPrev').onclick = () => { turnMag(-1); store(); demo(); }; $('mNext').onclick
 
 /* ---------- Stav hry ---------- */
 let T, phase = 'menu', paused = false, time = 0, count = 0, cars = [], parts = [], endAt = 0, sayOff = 0, winner = null;
-const newCar = i => ({i, ...stats(i), lane: lanes[i], s: -14, v: 0, u: 0, slip: 0, air: 0, rise: 0, tip: 0, land: 0, spin: 0, side: 1, off: 0, fx: 0, fy: 0, fz: 0, fvz: 0, q: null, w: [0, 0, 0], hitAt: 0, safe: 0, fh: 0, fvx: 0, fvy: 0, stall: 0, jump: false, lap: 0, lapAt: 0, best: 0, crashes: 0, done: 0});
+const newCar = i => ({i, ...stats(i), lane: lanes[i], s: -14, v: 0, u: 0, slip: 0, air: 0, rise: 0, tip: 0, land: 0, spin: 0, rush: 0, joint: 0, side: 1, off: 0, fx: 0, fy: 0, fz: 0, fvz: 0, q: null, w: [0, 0, 0], hitAt: 0, safe: 0, fh: 0, fvx: 0, fvy: 0, stall: 0, jump: false, lap: 0, lapAt: 0, best: 0, crashes: 0, done: 0});
 const fmt = (t, d = 1) => { const u = 10 ** d, n = Math.floor(t * u + 1e-6), m = Math.floor(n / u / 60), r = n - m * 60 * u; return m + ':' + String(Math.floor(r / u)).padStart(2, '0') + '.' + String(r % u).padStart(d, '0'); };
 const sec = t => t ? t.toFixed(2) + ' s' : '–';
 
@@ -498,13 +498,13 @@ function mode(p) {
   for (const i of ids) $('name' + i).disabled = !m;
   resize();
 }
-function demo() { cars = ids.map(newCar); parts = []; if (!calm.matches) cars.forEach((c, i) => c.s = 150 - i * 75); cams.forEach(c => c.fresh = true); panels(); }
+function demo() { cars = ids.map(newCar); parts = []; sparks = []; wipe(); if (!calm.matches) cars.forEach((c, i) => c.s = 150 - i * 75); cams.forEach(c => c.fresh = true); panels(); }
 function toMenu() { if ($('dlg').open) $('dlg').close(); mode('menu'); paused = false; say(); lamps(-1); demo(); }
 function race() {
   if ($('dlg').open) $('dlg').close();
   audio(); document.activeElement?.blur();
   mode('count'); paused = false; $('pause').textContent = 'Pause';
-  T.signs?.forEach(reset); T.toys?.forEach(putBack); cars = ids.map(newCar); parts = []; time = 0; count = 0; winner = null; endAt = 0; sayOff = 0;
+  T.signs?.forEach(reset); T.toys?.forEach(putBack); cars = ids.map(newCar); parts = []; sparks = []; wipe(); time = 0; count = 0; winner = null; endAt = 0; sayOff = 0;
   say(); lamps(0); panels();
 }
 function setPause(p) {
@@ -583,7 +583,7 @@ function tick(dt) {
     if (c.stall) { c.stall = Math.max(0, c.stall - dt); continue; }
     const g = GRIP[save.mag], gas = isDemo ? botGas(c, T, g * c.kg, [1.05, 1, 1.03, .96][c.i]) : c.done ? false : held[c.i].size > 0;
     const before = c.s, fly = stepCar(c, gas, T, g, dt);
-    fume(c, dt);
+    fume(c, dt); if (!fly) contact(c, dt);
     if (c.land > 60 && !fly) { const p = F(c.s - 17, c.lane); c.fx = p.x + W / 2; c.fy = p.z + H / 2; c.fz = p.y; c.fvx = c.fvy = 0; puff(c, 4); if (!isDemo) bounce(c.i, c.land); } // dopad po skoku
     if (!isDemo && !c.done) {
       const lap = Math.floor(c.s / T.L);
@@ -683,13 +683,73 @@ function cloud(p, v, r0, r1, a, life) {
 }
 function fume(c, dt) { // smyk: kouří se od obou zadních kol, tím víc, čím víc auto klouže; při rozjezdu z místa se kola protočí
   if (c.v < 4) c.spin = 1; else if (c.v > 190) c.spin = 0;
-  const go = c.spin && c.u > .3 ? .5 * c.u * (1 - c.v / 190) : 0, skid = clamp((c.slip - .05) / .5, 0, 1) * clamp(c.v / 220, .2, 1), k = Math.max(skid, go); if (k < .01) return;
+  const go = c.spin && c.u > .3 ? .5 * c.u * (1 - c.v / 190) : 0, skid = clamp((c.slip - .05) / .5, 0, 1) * clamp(c.v / 220, .2, 1), k = Math.max(skid, go); rubber(c, k); if (k < .01) return;
   c.fume = (c.fume || 0) + dt * (80 + 120 * k); if (c.fume < 1) return;
   const b = seat(c.s, c.lane), m = b.m.clone().multiply(new THREE.Matrix4().makeRotationY(-c.side * c.slip * .55)), rear = carM[c.i]?.wheels.filter(q => !q.front) || [], any = n => Math.random() * n - n / 2;
   for (; c.fume >= 1; c.fume--) {
     const e = rear[(c.tyre = 1 - (c.tyre || 0)) % rear.length]?.w.position || {x: -34, z: c.tyre ? 8 : -8};
     const v = b.f.clone().multiplyScalar(go > skid ? any(24) - 45 * go : c.v * .3 + any(40)).addScaledVector(b.r, -c.side * c.slip * 45 + any(26)).addScaledVector(b.u, 10 + Math.random() * 14); // kus cesty ho auto táhne s sebou a zadek ho odhazuje ven
     cloud(V(e.x - 3 + any(4), 2.5, e.z + any(3)).applyMatrix4(m), v, 4 + 2 * k, 15 + 13 * k, .28 + .32 * k, .8 + .6 * k);
+  }
+}
+// Stopy gum: zadní kola za sebou nechávají pásky těsně nad povrchem dráhy. Nejstarší se přepisují, před každým závodem se vše smaže.
+const MARKS = 9000; let marks, used = 0, next = 0, fresh = null;
+function rubber(c, k) {
+  if (!marks || k < .06 || c.air || phase !== 'race' && phase !== 'end') { c.trail = null; return; }
+  if (c.trail && Math.abs(c.s - c.trail.s) < 5) return;
+  const y = -c.side * c.slip * .55, co = Math.cos(y), si = Math.sin(y), a = Math.min(1, .45 + k) * .5;
+  const now = (carM[c.i]?.wheels || []).filter(q => !q.front).map(({w: {position: {x, z}}}) => { const o = c.lane - x * si + z * co, s = c.s + x * co + z * si, q = Math.abs(z) * .2; return Math.abs(o) + q > HALF - 1 ? null : [F(s, o - q, .14), F(s, o + q, .14)]; });
+  if (c.trail && c.s - c.trail.s < 30 && c.s > c.trail.s) now.forEach((e, i) => {
+    const b = c.trail.now[i]; if (!e || !b) return; const {position: p, color: q} = marks.geometry.attributes, n = next * 4;
+    [b[0], b[1], e[0], e[1]].forEach((v, j) => { p.setXYZ(n + j, v.x, v.y, v.z); q.setW(n + j, j < 2 ? c.trail.a : a); });
+    (fresh ??= []).push(next); next = (next + 1) % MARKS; used = Math.max(used, next || MARKS);
+  });
+  c.trail = {s: c.s, now, a};
+}
+const wipe = () => { used = next = 0; fresh = null; marks?.geometry.setDrawRange(0, 0); cars.forEach(c => c.trail = null); };
+function tread() {
+  const g = new THREE.BufferGeometry(), I = new Uint32Array(MARKS * 6); for (let i = 0; i < MARKS; i++) I.set([0, 1, 2, 2, 1, 3].map(q => q + i * 4), i * 6);
+  g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MARKS * 12), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MARKS * 16), 4).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0);
+  const e = new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})); e.frustumCulled = false; e.renderOrder = 1; return e;
+}
+// Jiskry od kartáčků pod přídí: modré čárky do stran a krátký záblesk. way = rychlost, r = tloušťka nebo poloměr záblesku.
+const SPARKS = 200; let sparks = [], arc;
+function spark(c, n, wild = 1) {
+  const b = seat(c.s, c.lane), rail = Math.random() < .5 ? -4.2 : 4.2, p = b.p.clone().addScaledVector(b.r, rail).addScaledVector(b.u, 1.2 + c.air), any = q => (Math.random() - .5) * q;
+  sparks.push({p: p.clone().addScaledVector(b.u, 1.5), v: b.f.clone().multiplyScalar(c.v), r: 9 + 5 * wild + any(4), t: 0, life: .07 + .03 * wild, glow: true, spin: Math.random() * 6.283});
+  for (let i = 0; i < n; i++) { const d = Math.random() < .7 ? Math.sign(rail) : -Math.sign(rail); sparks.push({p: p.clone(), v: b.f.clone().multiplyScalar(c.v * (.45 + Math.random() * .4)).addScaledVector(b.r, d * (60 + Math.random() * 130 * wild)).addScaledVector(b.u, 40 + Math.random() * 110 * wild), r: .7 + Math.random() * .6, t: 0, life: .16 + Math.random() * .26, spin: 0}); }
+  if (sparks.length > SPARKS) sparks.splice(0, sparks.length - SPARKS);
+}
+function contact(c, dt) { // kdy to zajiskří: občas na spoji dílků, víc ve smyku, nejvíc po dopadu ze skoku
+  const j = Math.floor(c.s / 78), hop = j !== c.joint; c.joint = j; if (c.land > 60) { spark(c, 9, 1.6); spark(c, 7, 1.3); return; }
+  if (c.v < 60 || c.air > 1) return; const fast = clamp(c.v / 450, .2, 1);
+  if (hop && Math.random() < .3 * fast) spark(c, 3 + Math.random() * 4 | 0); else if (Math.random() < dt * (.35 * fast + 9 * clamp(c.slip - .08, 0, .6))) spark(c, 2 + Math.random() * 4 | 0, 1 + c.slip * .6);
+}
+function arcs() {
+  const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(2, 2); g.index = p.index; g.attributes.position = p.attributes.position; g.instanceCount = 0;
+  for (const [k, n] of [['at', 3], ['way', 3], ['look', 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(SPARKS * n), n).setUsage(THREE.DynamicDrawUsage));
+  const m = new THREE.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {comic: {value: false}},
+    vertexShader: `uniform bool comic; attribute vec3 at, way; attribute vec4 look; varying vec2 q; varying vec4 l;
+      void main() {
+        vec4 a = viewMatrix * vec4(at, 1.); q = position.xy; l = look;
+        if (look.z > .5) { a.xy += q * look.x * (comic ? 1. : 1.1); gl_Position = projectionMatrix * a; vec4 n = projectionMatrix * vec4(a.xy, a.z + (comic ? 5. : 10.), 1.); gl_Position.z = n.z / n.w * gl_Position.w; }
+        else { vec4 b = viewMatrix * vec4(at - way, 1.); vec2 d = a.xy / a.z - b.xy / b.z; d = dot(d, d) > 1e-10 ? normalize(d) : vec2(0., 1.); a = mix(b, a, q.x * .5 + .5); a.xy += vec2(-d.y, d.x) * q.y * max(look.x, -a.z * .0016) * (comic ? 1. : 1.9); gl_Position = projectionMatrix * a; }
+      }`,
+    fragmentShader: `uniform bool comic; varying vec2 q; varying vec4 l;
+      void main() {
+        float k, a; if (l.z > .5) { float r = length(q), f = atan(q.y, q.x) + l.w; k = 1. - r / mix(.42, 1., pow(abs(cos(f * 3.)), 5.)); if (comic) { if (k < 0.) discard; a = 1.; k = step(.38, k); } else { a = max(0., k); a = min(1., 1.5 * a + .9 * pow(max(0., 1. - r), 2.)); k = 1.3 * a - .45; } }
+        else { k = 1. - abs(q.y); a = comic ? 1. : smoothstep(0., .45, k) * (.55 + .45 * (q.x * .5 + .5)); k = comic ? step(.45, k) : smoothstep(.4, .8, k); }
+        gl_FragColor = vec4(mix(vec3(.05, .42, 1.), vec3(1.), clamp(k, 0., 1.)), comic ? a : a * l.y);
+        #include <colorspace_fragment>
+      }`});
+  const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 6; return e;
+}
+function flash() { // jiskry a nové stopy gum do grafické karty
+  const {at, way, look: how} = arc.geometry.attributes; arc.geometry.instanceCount = sparks.length; arc.material.uniforms.comic.value = !!save.comic;
+  sparks.forEach((e, i) => { const q = e.t / e.life; at.setXYZ(i, e.p.x, e.p.y, e.p.z); way.setXYZ(i, e.v.x * .045, e.v.y * .045, e.v.z * .045); how.setXYZW(i, e.r * (e.glow ? 1 - q * .5 : 1 - q * .7), 1 - q ** 3, e.glow ? 1 : 0, e.spin); });
+  if (sparks.length) at.needsUpdate = way.needsUpdate = how.needsUpdate = true;
+  if (fresh) { // posílá se jen přidaný kus; po přetočení na začátek celý pás
+    const g = marks.geometry, a = Math.min(...fresh), n = Math.max(...fresh) - a + 1; for (const q of [g.attributes.position, g.attributes.color]) { q.updateRange.offset = a * 4 * q.itemSize; q.updateRange.count = n * 4 * q.itemSize; q.needsUpdate = true; } g.setDrawRange(0, used * 6); fresh = null;
   }
 }
 function puff(c, n) { // náraz a dopad: prach se rozletí do kruhu
@@ -699,6 +759,7 @@ function puff(c, n) { // náraz a dopad: prach se rozletí do kruhu
 function drift(dt) {
   const q = Math.exp(-2.4 * dt); for (const p of parts) { p.t += dt; p.vx *= q; p.vy *= q; p.vz = 15 + (p.vz - 15) * q; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.spin * dt; }
   parts = parts.filter(p => p.t < p.life);
+  for (const e of sparks) { e.t += dt; if (!e.glow) e.v.y -= 520 * dt; e.p.addScaledVector(e.v, dt); } sparks = sparks.filter(e => e.t < e.life);
 }
 
 /* ---------- 3D scéna ----------
@@ -1436,15 +1497,39 @@ function panes() {
    Scéna se nakreslí stranou a do obrazu se přenese jako kresba: ploché barvy, tečkovaný rastr ve stínech
    a tuš na hranách. Hrany se hledají v převrácené hloubce 1/z: na rovné ploše se mění lineárně, takže čára
    vznikne jen tam, kde se plocha láme nebo končí. */
-let ink;
-function paint(s, cam, w, h, u, pen = u) { // w, h = velikost pohledu, u = měřítko rastru, pen = tloušťka čáry v bodech obrazu
-  if (!save.comic) { R.render(s, cam); return; }
+let ink, haste, hurry = []; // hurry = pohledy, které se mají v tomto snímku rozmazat
+// Běžný vzhled má místo čar rychlosti rozmazané okraje: hotový obraz se jednou okopíruje
+// a rychlé pohledy se z kopie nakreslí znovu, rozmazané směrem k úběžníku.
+function blur() {
+  const all = R.getDrawingBufferSize(new THREE.Vector2()), k = R.getPixelRatio();
+  if (!haste) {
+    const m = new THREE.ShaderMaterial({depthTest: false, depthWrite: false, uniforms: {pic: {value: null}, rush: {value: 0}, box: {value: new THREE.Vector4()}},
+      vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: `uniform sampler2D pic; uniform float rush; uniform vec4 box; varying vec2 at;
+        void main() {
+          vec2 p = at - vec2(.5, .56); float far = length(p * vec2(2., p.y < 0. ? 1.1 : 1.7)), k = rush * .2 * smoothstep(.34, 1.05, far); // dole uprostřed je vlastní auto, to má zůstat ostré
+          vec3 c = texture2D(pic, box.xy + at * box.zw).rgb;
+          if (k > .002) { float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))); vec3 q = vec3(0.); for (int i = 0; i < 12; i++) { vec3 e = texture2D(pic, box.xy + (at - p * k * (float(i) + j) / 12.) * box.zw).rgb; q += e * e; } c = sqrt(q / 12.); }
+          gl_FragColor = vec4(c, 1.);
+        }`});
+    const e = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), page = new THREE.Scene(); e.frustumCulled = false; page.add(e); haste = {m, page, eye: new THREE.Camera()};
+  }
+  const u = haste.m.uniforms; if (u.pic.value?.image.width !== all.x || u.pic.value.image.height !== all.y) { u.pic.value?.dispose(); const t = u.pic.value = new THREE.FramebufferTexture(all.x, all.y); t.minFilter = t.magFilter = THREE.LinearFilter; }
+  R.copyFramebufferToTexture(new THREE.Vector2(), u.pic.value); R.autoClear = false;
+  for (const [v, rush] of hurry) { u.rush.value = rush; u.box.value.set(v.x / all.x, v.y / all.y, v.z / all.x, v.w / all.y); R.setViewport(v.x / k, v.y / k, v.z / k, v.w / k); R.setScissor(v.x / k, v.y / k, v.z / k, v.w / k); R.render(haste.page, haste.eye); }
+  R.autoClear = true; hurry = [];
+}
+function paint(s, cam, w, h, u, pen = u, rush = 0) { // w, h = velikost pohledu, u = měřítko rastru, pen = tloušťka čáry v bodech obrazu
+  if (!save.comic) { R.render(s, cam); if (rush > .02) hurry.push([R.getCurrentViewport(new THREE.Vector4()), rush]); return; }
   const k = R.getPixelRatio(), W1 = Math.max(1, Math.round(w * k)), H1 = Math.max(1, Math.round(h * k));
   if (!ink) {
     const to = new THREE.WebGLRenderTarget(W1, H1, {samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W1, H1, THREE.UnsignedIntType)});
-    const m = new THREE.ShaderMaterial({depthTest: false, depthWrite: false, uniforms: {pic: {value: to.texture}, deep: {value: to.depthTexture}, px: {value: new THREE.Vector2()}, lens: {value: new THREE.Vector2()}, u: {value: 1}, pen: {value: 1}, lift: {value: 1}},
+    const m = new THREE.ShaderMaterial({depthTest: false, depthWrite: false, uniforms: {pic: {value: to.texture}, deep: {value: to.depthTexture}, px: {value: new THREE.Vector2()}, lens: {value: new THREE.Vector2()}, rush: {value: new THREE.Vector3()}, u: {value: 1}, pen: {value: 1}, lift: {value: 1}},
       vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: `uniform sampler2D pic, deep; uniform vec2 px, lens; uniform float u, pen, lift; varying vec2 at;
+      fragmentShader: `uniform sampler2D pic, deep; uniform vec2 px, lens; uniform vec3 rush; uniform float u, pen, lift; varying vec2 at;
+        float dice(float n) { return fract(sin(n * 127.1 + rush.y * 311.7) * 43758.545); }
+        // Čáry rychlosti: klíny tuše od okrajů obrazu k úběžníku; rush = síla, číslo kresby, světlé v noci.
+        float dash(vec2 p, float n, float o) { float f = (atan(p.y, p.x) / 6.28318 + .5) * n, i = floor(f), h = dice(i + o), far = length(p) - 1.5 + rush.x * (.15 + .6 * dice(i + o + 50.)), w = max(0., far) * (.25 + .5 * h), e = fwidth(length(p)) * n * .4; return h < .55 * rush.x ? (1. - smoothstep(w - e, w + e, abs(fract(f) - .5))) * smoothstep(0., .12, far) : 0.; }
         float iz(vec2 o) { return mix(lens.x, lens.y, texture2D(deep, (floor(at / px) + .5 + o) * px).x); }
         float bend(vec2 o, float i) { return abs(iz(o) + iz(-o) - 2. * i) / i; }
         void main() {
@@ -1454,6 +1539,7 @@ function paint(s, cam, w, h, u, pen = u) { // w, h = velikost pohledu, u = měř
           c *= 1. - .34 * step(.02, dark) * (1. - smoothstep(-e, e, r - .43 * sqrt(dark)));
           float i = iz(vec2(0.)), w = max(1., floor(pen * .8 + .5)), k = max(1., floor(w * .75 + .5)), d = max(max(bend(vec2(w, 0.), i), bend(vec2(0., w), i)), max(bend(vec2(k, k), i), bend(vec2(k, -k), i))); // celé body, jinak by se šikmá rovina tvářila jako hrana
           c = mix(c, vec3(.043, .039, .07), smoothstep(.005, .016, d) * min(1., .55 + pen * .3) * (1. - .65 * smoothstep(1400., 4200., 1. / i)) * (1. - smoothstep(5000., 9000., 1. / i)));
+          if (rush.x > .02) { vec2 p = (at - vec2(.5, .56)) * 2.2; c = mix(c, mix(vec3(.043, .039, .07), vec3(.8, .88, 1.), rush.z), min(1., max(dash(p, 61., 0.), dash(p, 37., 200.))) * mix(.85, .5, rush.z)); }
           gl_FragColor = vec4(c, 1.);
         }`});
     const e = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), page = new THREE.Scene(); e.frustumCulled = false; page.add(e); ink = {big: to, m, page, eye: new THREE.Camera()};
@@ -1462,7 +1548,7 @@ function paint(s, cam, w, h, u, pen = u) { // w, h = velikost pohledu, u = měř
   if (s === scene) ink.to = ink.big; else ink.to = ink.small ??= new THREE.WebGLRenderTarget(W1, H1, {samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W1, H1, THREE.UnsignedIntType)});
   ink.m.uniforms.pic.value = ink.to.texture; ink.m.uniforms.deep.value = ink.to.depthTexture;
   if (ink.to.width !== W1 || ink.to.height !== H1) ink.to.setSize(W1, H1);
-  const q = ink.m.uniforms; q.px.value.set(1 / W1, 1 / H1); q.lens.value.set(1 / cam.near, 1 / cam.far); q.u.value = u; q.pen.value = pen; q.lift.value = s === scene && night ? .8 : .95;
+  const q = ink.m.uniforms; q.px.value.set(1 / W1, 1 / H1); q.lens.value.set(1 / cam.near, 1 / cam.far); q.u.value = u; q.pen.value = pen; q.rush.value.set(Math.max(0, rush * 1.25 - .25), Math.floor(flick * 14) % 97, night ? 1 : 0); q.lift.value = s === scene && night ? .8 : .95;
   R.setRenderTarget(ink.to); R.render(s, cam); R.setRenderTarget(null); R.render(ink.page, ink.eye);
 }
 // Citoslovce v místě nárazu; c.pow nastaví náraz, kreslí se v pohledu toho hráče.
@@ -1472,6 +1558,7 @@ function pow(c, cam, x, y, w, h) {
   $('pows').insertAdjacentHTML('beforeend', `<svg viewBox="0 0 240 140" style="left:${x + w * clamp(ok ? p.x / 2 + .5 : .5, .22, .78)}px;top:${y + h * clamp(ok ? .5 - p.y / 2 : .5, .2, .7)}px"><path d="M${a.join('L')}Z" fill="${c.i === 1 ? '#e0132f' : '#ffc71f'}"/><text x="120" y="88">${t}</text></svg>`);
   const e = $('pows').lastChild; setTimeout(() => e.remove(), 950);
 }
+let flick = 0; // čas pro překreslování čar rychlosti
 const WORDS = ['CRASH!', 'BAM!', 'POW!', 'WHAM!', 'BOOM!'];
 let orbit = 0, turnLamp = 0;
 // Poloha pro obraz: fyzika běží po pevných krocích, zbytek času do snímku se dopočítá.
@@ -1485,7 +1572,7 @@ function hop(c, m) {
   if (c.air || c.tip) { m.elements[13] += Math.max(c.air, 34 * Math.sin(c.tip)); m.multiply(new THREE.Matrix4().makeRotationZ(c.tip)); } return m;
 }
 function draw(dt) {
-  if (!R) return;
+  if (!R) return; flick += dt; flash();
   for (const c of cars) {
     const cs = shown(c), left = c.off ? acc : 0, m = carM[c.i], ring = rings[c.i]; if (!m) continue; ring.visible = !!c.off;
     if (c.off) {
@@ -1536,9 +1623,12 @@ function draw(dt) {
     if (near && !c.off) k.position.copy(at); else k.position.lerp(at, q); k.to.lerp(to, q); // v autě sedí kamera napevno, jinak by v rychlosti zaostala do střechy
     k.up.set(0, 1, 0).lerp(b.u, near ? .8 : inLoop ? 0 : T.at(cs).hm ? .75 : .45).normalize(); k.lookAt(k.to);
     }
-    const s = w / h; k.aspect = s; k.fov = s > 1 ? 60 : clamp(2 * Math.atan(Math.tan(.5) / s) * 180 / Math.PI, 60, 88); k.updateProjectionMatrix();
-    R.setViewport(x, view.h - y - h, w, h); R.setScissor(x, view.h - y - h, w, h); const own = carM[i].g, seen = own.visible; if (bare) own.visible = false; paint(scene, k, w, h, ratio, ratio * clamp(h / 480, .4, 1)); own.visible = seen; pow(c, k, x, y, w, h);
+    const s = w / h; k.aspect = s; k.fov = s > 1 ? 60 : clamp(2 * Math.atan(Math.tan(.5) / s) * 180 / Math.PI, 60, 88);
+    // Na plný plyn a v plné rychlosti se obraz roztáhne a z okrajů se sbíhají čáry.
+    const full = c.off || c.done || calm.matches || phase === 'count' ? 0 : smooth((c.v / c.kv - 390) / 110) * smooth((c.u - .8) / .2); c.rush += (full - c.rush) * (1 - Math.exp(-dt * (full > c.rush ? 4 : 8))); k.fov += 9 * c.rush; k.updateProjectionMatrix();
+    R.setViewport(x, view.h - y - h, w, h); R.setScissor(x, view.h - y - h, w, h); const own = carM[i].g, seen = own.visible; if (bare) own.visible = false; paint(scene, k, w, h, ratio, ratio * clamp(h / 480, .4, 1), c.rush); own.visible = seen; pow(c, k, x, y, w, h);
   });
+  if (hurry.length) blur();
 }
 // Obláčky kouře jsou plošky otočené ke kameře s jedním ze čtyř chomáčků. V komiksu mají ostrý okraj a zapisují hloubku, takže je tuš obtáhne.
 function haze() {
@@ -1579,7 +1669,7 @@ function init3d() {
   big = new THREE.PerspectiveCamera(36, 1, 40, 16000); cams = ids.length && [0, 1, 2, 3].map(() => Object.assign(new THREE.PerspectiveCamera(60, 1, 3, 13000), {to: V(0, 0, 0), fresh: true}));
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.position.set(-520, 1100, -330); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 1.2; sun.shadow.bias = -.0004;
   Object.assign(sun.shadow.camera, {left: -860, right: 860, top: 720, bottom: -720, near: 200, far: 2400}); scene.add(hemi, sun);
-  smoke = haze(); scene.add(smoke);
+  smoke = haze(); marks = tread(); arc = arcs(); scene.add(smoke, marks, arc);
   room(); surfaces();
 }
 function setTrack() { T = buildTrack(TRACKS[save.track]); const pos = T.pos; T.pos = (d, o) => pos(d, wide(d, o)); $('note').textContent = TRACKS[save.track].note; $('tName').textContent = $('where').textContent = TRACKS[save.track].name; $('tNum').textContent = `${save.track + 1} / ${TRACKS.length}`; $('tMap').innerHTML = thumb(TRACKS[save.track]); build(); }
