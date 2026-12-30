@@ -101,8 +101,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--red);outline-offset:2
 @media(min-width:1001px){body:not(.racing) .duo>div{display:grid;grid-template-columns:250px minmax(0,1fr);gap:5px 18px;align-content:start}.duo input,.duo .thumbs{grid-column:1/-1}.duo .pick{grid-row:2/5;margin:0}.duo .pick img{height:118px}.duo .pick2{font-size:20px;margin:0;align-self:end}.duo .stat{font-size:15px}.duo .thumbs{grid-row:5}}
 @media(max-width:1000px){.thumbs{display:none}}
 .dial{display:none;width:131px;height:131px}.dial text{fill:#fff;text-anchor:middle;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800}.hand{transform:rotate(-135deg);transform-origin:60px 60px}
-@media(min-width:621px){.racing .dial{display:block}.racing .duo{grid-template-columns:minmax(0,1fr) auto auto}.racing .duo .spd{display:none}}
-.racing .pick,.racing .pick2,.racing .stat,.racing .thumbs,body:not(.racing) .lap,body:not(.racing) .skid{display:none}
+.racing .pick,.racing .pick2,.racing .stat,.racing .thumbs,body:not(.racing) :is(.lap,.pos,.spd){display:none}
 .pl{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 18px;align-items:center;background:var(--c);color:var(--t)}
 .pl :focus-visible{outline-color:currentColor}
 .pl input{width:100%;border:0;border-bottom:2px dashed currentColor;border-radius:0;background:none;padding:2px 0;
@@ -157,16 +156,33 @@ footer{position:relative}.racing footer{touch-action:none}
 .racing{grid-template-rows:auto auto minmax(90px,1fr) auto} /* telefon naležato: ovladače se musí vejít na obrazovku */
 /* Na dotykovém displeji má ovladač smysl jen při závodě; na telefon se vejdou dva hráči, není z čeho vybírat. */
 .touch:not(.racing) .gas,.phone #fNum{display:none}
-@media(min-width:621px){.racing .duo{height:70px;grid-template-rows:58px;padding-block:6px}
-  .racing .duo>.dial,.racing .duo>.gas{align-self:end}
-  .racing .duo>div{display:grid;grid-template-columns:minmax(0,6.5em) auto minmax(0,1fr);gap:0 18px;align-items:center}
-  .racing .duo input{grid-column:auto;height:34px;min-height:0;border-color:transparent}.racing #pls:not(.many) .inf{white-space:nowrap;overflow:hidden}.racing:has(#pls:not(.many)) #panes b{display:none}
-  .racing .duo .lap{font-size:32px}.racing .duo .skid{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;line-height:1.2}.racing .duo .spd{display:none}.racing .duo .bar{margin:0;height:8px}}
-@media(min-width:621px) and (max-width:1000px){.racing .duo .dial{width:104px;height:104px}.racing .duo .gas{width:76px;height:104px}.racing .duo>div{grid-template-columns:minmax(0,1fr) auto;gap:0 8px}.racing .duo input{font-size:22px}.racing .duo .lap{font-size:26px}.racing .duo .lap small,.racing .duo .lap+.inf{display:none}}
-@media(min-width:621px) and (max-width:780px){.racing .duo input{display:none}.racing .duo .lap{grid-column:1/-1}.racing:has(#pls:not(.many)) #panes b{display:block}}
-@media(min-width:1001px){.racing .many .pl{height:90px;grid-template-rows:80px;padding-block:5px}
-  .racing .many .gas{align-self:end}.racing .many .pl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:center}
-  .racing .many .lap{font-size:28px;text-align:right}.racing .many input{font-size:22px}.racing .many .inf{line-height:1.25}.racing .many #pls .inf:not(.skid),.racing .many .lap+.inf{grid-column:1/-1}.racing .many .bar{height:7px;margin-top:2px}}
+/* Uvnitř pruhu se obsah řídí šířkou pruhu: jméno a stav, počítadlo kol, velké pořadí, tachometr a ovladač. */
+.racing .pl{container-type:inline-size;height:70px;padding:0 14px;gap:0 10px;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:100%;justify-items:stretch;text-align:left}
+.racing .pl>*{--d:131px;--g:96px}
+.racing .dial{display:block;width:var(--d);height:var(--d);align-self:end;margin-bottom:6px}
+.racing .pl .gas{width:var(--g);height:calc(var(--g)*1.365);align-self:end;margin-bottom:6px}
+.racing .pl>div{display:grid;grid-template:"name lap pos" auto "inf lap pos" auto/minmax(0,1fr) auto auto;gap:0 20px;align-content:center;align-items:center;height:100%;overflow-y:clip}
+.racing .pl input{grid-area:name;height:30px;min-height:0;padding:0;border:0;font-size:26px;text-align:left}
+.racing .pl .inf{grid-area:inf;line-height:1.2;min-height:1.2em}.racing .pl .spd{display:none}
+.racing .pl .lap{grid-area:lap;font-size:34px;line-height:1.05}
+.pos{grid-area:pos;font-size:64px;line-height:.9;min-width:1.25em;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pos small{font-size:.42em;line-height:0;vertical-align:.85em;margin-left:.06em}
+.racing #panes b{display:none}
+@media(max-height:760px){.racing .pl>*{--d:104px;--g:76px}}
+@container(max-width:560px){.racing .pl>*{--d:104px;--g:76px}.racing .pl>div{grid-template:"name pos" auto "lap pos" auto/minmax(0,1fr) auto;gap:0 8px}.racing .pl>div>.inf{display:none}.racing .pl .lap{font-size:26px}.racing .pl input{font-size:22px;height:26px}.pos{font-size:56px;min-width:0}}
+@container(max-width:350px){.racing .pl>*{--d:84px;--g:62px}.pos{font-size:44px}.racing .pl .lap{font-size:22px}.racing .pl input{font-size:18px;height:22px}}
+@container(max-width:270px){.racing .pl>div{grid-template:"pos" auto "lap" auto/minmax(0,1fr);justify-items:start}.racing .pl input{display:none}.pos{font-size:36px}}
+@container(max-width:200px){.racing .dial{display:none}}
+/* Na dotykovém displeji musí být ovladač dost velký pro prst. */
+.touch.corners .pl>*{--g:96px}@container(max-width:270px){.touch.racing .pl>*{--d:72px;--g:84px}.touch.racing .pl .lap{font-size:19px}}
+/* Tři a čtyři hráči s vlastními pohledy: každý má pruh přímo pod svým pohledem (výška = BAR), při čtyřech jsou ovladače v krajních rozích obrazovky. */
+#stage,footer{grid-column:1}#over,#mini{z-index:2}
+.corners footer{grid-row:3;z-index:1;pointer-events:none}.corners .gas{pointer-events:auto}
+.corners #pls{height:100%;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.corners .pl{height:64px;align-self:end}
+.corners .four .pl:nth-child(odd){grid-template-columns:auto auto minmax(0,1fr)}.corners .four .pl:nth-child(odd)>div{order:3}.corners .four .pl:nth-child(odd)>.dial{order:2}
+/* Úzká obrazovka se dvěma hráči: místo tachometru číslo s proužkem. */
+@media(max-width:620px){.racing .duo{height:auto;padding:8px 12px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}.racing .duo .dial{display:none}.racing .duo .gas{width:78px;height:106px;margin:0}
+  .racing .duo>div{grid-template:"name" auto "pos" auto "lap" auto "spd" auto/minmax(0,1fr);gap:2px;justify-items:start}.racing .duo>div>.spd{display:block;grid-area:spd;width:100%}.racing .duo input{display:block;font-size:20px;height:26px}.racing .duo .pos{font-size:42px}.racing .duo .lap{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.gas g{transition:none}#pows svg{animation:none;transform:rotate(-7deg)}}
 </style>
 </head>
@@ -427,7 +443,7 @@ function seats() {
   const n = save.num, gap = n > 2 ? 32 : 40; ids = [...Array(n).keys()];
   lanes = ids.map(i => (i - (n - 1) / 2) * gap); HALF = (n - 1) / 2 * gap + 21;
   held.forEach(h => h.clear()); lastTxt = {};
-  $('pls').className = n > 2 ? 'many' : '';
+  $('pls').className = n > 3 ? 'many four' : n > 2 ? 'many' : '';
   $('pls').innerHTML = ids.map(i => { const [, key, alt] = KEYSET[n][i], dk = i === 1, body = dk ? '#0c1f36' : '#fff', tx = dk ? '#fff' : '#0c1f36', knob = dk ? '#d9102b' : '#ffc71f';
     return `<section class="pl${n === 2 ? ' duo' : ''}" style="--c:${BG[i]};--t:${INK[i]}" aria-label="Player ${i + 1}"><div>
     <input id="name${i}" maxlength="12" aria-label="Name of player ${i + 1}" autocomplete="off" spellcheck="false">
@@ -437,9 +453,9 @@ function seats() {
     ${n === 2 ? `<div class="thumbs">${FLEET.map(id => `<button id="t${i}${id}" title="${AUTA[id].title}" aria-label="${AUTA[id].title}"><img alt="" width="420" height="200"></button>`).join('')}</div>` : ''}
     <div class="lap big" id="lap${i}" role="group"></div>
     <div class="inf" id="inf${i}"></div>
-    <div class="inf skid spd"><span id="kmh${i}">0</span> cm/s<div class="bar"><b id="spb${i}"></b></div></div>
-    <div class="inf skid">Slide<div class="bar"><b id="slip${i}"></b></div></div></div>
-  ${n === 2 ? dial(i) : ''}<button class="gas" id="gas${i}" aria-label="Throttle of player ${i + 1}${TOUCH ? '' : ', key ' + key}">
+    <div class="inf spd"><span id="kmh${i}">0</span> cm/s<div class="bar"><b id="spb${i}"></b></div></div>
+    <div class="pos big" id="pos${i}"></div></div>
+  ${dial(i)}<button class="gas" id="gas${i}" aria-label="Throttle of player ${i + 1}${TOUCH ? '' : ', key ' + key}">
     <svg viewBox="0 0 104 142"><g><rect x="46" y="16" width="12" height="40" fill="#9fb0c0"/><rect x="46" y="16" width="4" height="40" fill="#dfe8f0"/><path d="M26 18q0-14 26-14t26 14q0 7-6 7H32q-6 0-6-7z" fill="${knob}"/><path d="M33 13q6-5 18-5" stroke="#fff9" stroke-width="3" fill="none" stroke-linecap="round"/></g>
     <path d="M24 52q0-8 8-8h40q8 0 8 8l4 58q0 22-32 22t-32-22z" fill="${body}"/><path d="M66 44h6q8 0 8 8l4 58q0 20-26 22 14-6 14-24z" fill="#0002"/>
     ${TOUCH ? '' : `<text x="52" y="${alt ? 92 : 100}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-size="40" fill="${tx}">${key}</text>
@@ -520,7 +536,7 @@ const DRUM = `<span><b>${[...'01234567890'].map(n => `<i>${n}</i>`).join('')}</b
 const wheel = [0, 0, 0, 0]; let rolled = 0, turnBy = 0;
 // Válečky se dotočí na číslo kola; desítky se pohnou jen spolu s přechodem 9 → 0, jako u starého tachometru.
 function roll(c, menu) {
-  const i = c.i, to = Math.min(save.laps, c.lap + 1); if (menu) { wheel[i] = 0; return; } if (c.done) { $('lap' + i).removeAttribute('aria-label'); return; }
+  const i = c.i, to = Math.min(save.laps, c.lap + 1); if (menu) { wheel[i] = 0; return; } 
   if (wheel[i] > to) wheel[i] = 0; wheel[i] = calm.matches ? to : Math.min(to, wheel[i] + turnBy);
   const x = wheel[i], n = Math.floor(x), f = x - n, e = n + f * f * (3 - 2 * f), ones = e % 10, tens = Math.floor(e / 10) + Math.max(0, ones - 9);
   [tens, ones].forEach((v, k) => { const b = $('lap' + i).firstChild.children[k].firstChild, s = `translateY(${(-v * 1.04).toFixed(3)}em)`; if (b.dataset.s !== s) b.dataset.s = b.style.transform = s; });
@@ -531,9 +547,9 @@ function panels() {
   const m = phase === 'menu', now = performance.now(); turnBy = Math.min(.1, (now - rolled) / 1000) * 2.4; rolled = now;
   for (const c of cars) {
     const p = place(c);
-    put('lap' + c.i, c.done ? `${nth(p)} <small>finished</small>` : `<span class="odo" aria-hidden="true">${DRUM}${DRUM}</span>/${save.laps}`); roll(c, m);
-    put('inf' + c.i, m ? 'Wins: ' + save.wins[c.i] : c.off ? 'Off track' : c.stall ? 'False start' : phase === 'count' ? 'Get ready' : nth(p) + ' place' + (c.best ? ' · ' + sec(c.best) : ''));
-    $('slip' + c.i).style.transform = `scaleX(${m ? 0 : c.off ? 1 : Math.min(1, Math.max(c.slip, c.air / PIN))})`;
+    put('lap' + c.i, `<span class="odo" aria-hidden="true">${DRUM}${DRUM}</span>/${save.laps}`); roll(c, m);
+    put('inf' + c.i, m ? 'Wins: ' + save.wins[c.i] : c.off ? 'Off track' : c.stall ? 'False start' : c.done ? 'Finished' : phase === 'count' ? 'Get ready' : c.best ? 'Best ' + sec(c.best) : '');
+    put('pos' + c.i, m || phase === 'count' ? '' : `${p}<small>${nth(p).slice(1)}</small>`);
     $('gas' + c.i).classList.toggle('on', held[c.i].size > 0);
     const v = m || c.stall ? 0 : CMS * (c.off ? Math.hypot(c.fvx, c.fvy) : c.v), hand = $('hand' + c.i);
     $('spb' + c.i).style.transform = `scaleX(${Math.min(1, v / TOP)})`; if (hand) hand.style.transform = `rotate(${Math.min(1, v / TOP) * 270 - 135}deg)`;
@@ -1385,9 +1401,11 @@ function light() {
 
 /* ---------- Kamery ---------- */
 const shared = () => save.view === 0 || phase === 'done'; // i ukázka v menu jede v pohledu, který je zvolený
+const BAR = 64; let strip = 0; // výška pruhu hráče; strip = pruhy leží přímo pod jednotlivými pohledy (3 a 4 hráči)
+const across = () => { const {w, h} = view, n = ids.length; return n === 4 ? 2 : w > h * (n === 3 ? 1.3 : 1) ? n : 1; };
 function rects() {
-  const {w, h} = view, n = ids.length, c = n === 4 ? 2 : w > h * (n === 3 ? 1.3 : 1) ? n : 1, r = Math.ceil(n / c);
-  return ids.map(i => [(i % c) * w / c, Math.floor(i / c) * h / r, w / c, h / r]);
+  const {w, h} = view, c = across(), r = Math.ceil(ids.length / c);
+  return ids.map(i => [(i % c) * w / c, Math.floor(i / c) * h / r, w / c, h / r - strip]);
 }
 function fit() { // najde vzdálenost, ze které je vidět celá trať
   const pts = []; for (let s = 0; s < T.L; s += 60) for (const o of [-1, 1]) pts.push(F(s, o * (HALF + 34))); if (T.hammer) { const g = T.hammer, f = g.rb + 20, y = BASE + g.rb + g.rise + g.rt + HALF + 10; for (const o of [-110, 110]) { const n = g.dir * g.rt + o; pts.push(V(g.ax + Math.cos(g.h) * f - Math.sin(g.h) * n - W / 2, y, g.ay + Math.sin(g.h) * f + Math.cos(g.h) * n - H / 2)); } } for (const o of [-1, 0, 1]) pts.push(F(4, o * (HALF + 18), 100)); // startovní brána
@@ -1405,7 +1423,8 @@ function fit() { // najde vzdálenost, ze které je vidět celá trať
 }
 function aim(yaw, el, d, t) { big.position.set(t.x + Math.sin(yaw) * Math.cos(el) * d, t.y + Math.sin(el) * d, t.z + Math.cos(yaw) * Math.cos(el) * d); big.lookAt(t); big.updateMatrixWorld(); }
 function resize() {
-  if (!R) return; const st = $('stage'); view = {w: Math.max(1, st.clientWidth), h: Math.max(1, st.clientHeight)};
+  if (!R) return; const st = $('stage'), own = ids.length > 2 && phase !== 'menu' && !shared(); document.body.classList.toggle('corners', own); strip = own ? BAR : 0;
+  view = {w: Math.max(1, st.clientWidth), h: Math.max(1, st.clientHeight)}; $('pls').style.setProperty('--cols', across());
   R.setPixelRatio(ratio); R.setSize(view.w, view.h, false); fit(); panes();
 }
 function panes() {
@@ -1565,7 +1584,7 @@ function init3d() {
 }
 function setTrack() { T = buildTrack(TRACKS[save.track]); const pos = T.pos; T.pos = (d, o) => pos(d, wide(d, o)); $('note').textContent = TRACKS[save.track].note; $('tName').textContent = $('where').textContent = TRACKS[save.track].name; $('tNum').textContent = `${save.track + 1} / ${TRACKS.length}`; $('tMap').innerHTML = thumb(TRACKS[save.track]); build(); }
 const viewTxt = () => { $('cam').textContent = $('vName').textContent = VIEWS[save.view]; };
-function setView(v) { save.view = v; store(); viewTxt(); panes(); }
+function setView(v) { save.view = v; store(); viewTxt(); resize(); }
 
 /* ---------- Zvuk ----------
    Všechno se počítá přímo v prohlížeči, žádné nahrávky. Motor je smyčka složená z jednotlivých
