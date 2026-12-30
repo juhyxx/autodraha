@@ -96,7 +96,7 @@ fieldset label:has(:focus-visible){outline:3px solid var(--red);outline-offset:2
 .pick2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:15px;line-height:1.15;margin-top:4px}
 .pick2 button{flex:none;width:44px;height:28px;border:3px solid currentColor;border-radius:15px;background:var(--p)}.pick2 button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--c)}
 .stat{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;font-size:14px;line-height:1.3}.stat .bar{height:8px;margin:0}
-.thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.thumbs button{position:relative;border:3px solid transparent;border-radius:9px;background:#dce7f0;padding:0;overflow:hidden}.thumbs img{display:block;width:100%;height:42px;object-fit:contain}
+.thumbs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.thumbs button{position:relative;border:3px solid transparent;border-radius:9px;background:#dce7f0;padding:0;overflow:hidden}.thumbs img{display:block;width:100%;height:42px;object-fit:contain}
 .thumbs button:hover{border-color:#0c1f3666}.thumbs button[aria-pressed=true]{border-color:#0c1f36;box-shadow:0 0 0 2px #fff}
 @media(min-width:1001px){body:not(.racing) .duo>div{display:grid;grid-template-columns:250px minmax(0,1fr);gap:5px 18px;align-content:start}.duo input,.duo .thumbs{grid-column:1/-1}.duo .pick{grid-row:2/5;margin:0}.duo .pick img{height:118px}.duo .pick2{font-size:20px;margin:0;align-self:end}.duo .stat{font-size:15px}.duo .thumbs{grid-row:5}}
 @media(max-width:1000px){.thumbs{display:none}}
@@ -150,7 +150,7 @@ td:first-child,th:first-child{text-align:left}td:first-child{font-weight:700}td 
   .pl input{font-size:20px}.inf{font-size:13px}.many .pl{padding:6px}.pick img{height:46px}.pick button{width:30px;font-size:30px;padding-inline:4px}.stat{font-size:12px;gap:0 5px}.pick2{font-size:13px;gap:4px}.pick2 button{width:30px;height:26px}.many .pl input{font-size:17px}.many .lap{font-size:26px}
   th,td{font-size:14px;padding:8px 3px}#win,#res{padding-inline:16px}
 }
-@media(max-height:760px) and (min-width:1001px){.dial{width:104px;height:104px}.gas{width:76px;height:104px}.lap{font-size:30px}.pl{padding-block:6px}.pl input{font-size:22px}#setup,#tracks{gap:5px;padding-block:6px}.pick img{height:66px}.duo .pick img{height:84px}.duo .pick2{font-size:17px}.thumbs{grid-template-columns:repeat(9,1fr);gap:4px}.thumbs img{height:30px;object-fit:contain}}
+@media(max-height:760px) and (min-width:1001px){.dial{width:104px;height:104px}.gas{width:76px;height:104px}.lap{font-size:30px}.pl{padding-block:6px}.pl input{font-size:22px}#setup,#tracks{gap:5px;padding-block:6px}.pick img{height:66px}.duo .pick img{height:84px}.duo .pick2{font-size:17px}.thumbs{grid-template-columns:repeat(10,1fr);gap:4px}.thumbs img{height:30px;object-fit:contain}}
 /* Při závodě je pruh nízký a tachometr i ovladač z něj vyčnívají přes trať. */
 footer{position:relative}.racing footer{touch-action:none}
 .racing{grid-template-rows:auto auto minmax(90px,1fr) auto} /* telefon naležato: ovladače se musí vejít na obrazovku */
@@ -486,7 +486,7 @@ $('mPrev').onclick = () => { turnMag(-1); store(); demo(); }; $('mNext').onclick
 
 /* ---------- Stav hry ---------- */
 let T, phase = 'menu', paused = false, time = 0, count = 0, cars = [], parts = [], endAt = 0, sayOff = 0, winner = null;
-const newCar = i => ({i, ...stats(i), lane: lanes[i], s: -14, v: 0, u: 0, slip: 0, air: 0, rise: 0, tip: 0, land: 0, spin: 0, rush: 0, joint: 0, over: 0, gas: false, side: 1, off: 0, fx: 0, fy: 0, fz: 0, fvz: 0, q: null, w: [0, 0, 0], hitAt: 0, safe: 0, fh: 0, fvx: 0, fvy: 0, stall: 0, jump: false, lap: 0, lapAt: 0, best: 0, crashes: 0, done: 0});
+const newCar = i => ({i, ...stats(i), lane: lanes[i], s: -14, v: 0, u: 0, slip: 0, air: 0, rise: 0, tip: 0, land: 0, spin: 0, rush: 0, joint: 0, over: 0, gas: false, flash: 0, side: 1, off: 0, fx: 0, fy: 0, fz: 0, fvz: 0, q: null, w: [0, 0, 0], hitAt: 0, safe: 0, fh: 0, fvx: 0, fvy: 0, stall: 0, jump: false, lap: 0, lapAt: 0, best: 0, crashes: 0, done: 0});
 const fmt = (t, d = 1) => { const u = 10 ** d, n = Math.floor(t * u + 1e-6), m = Math.floor(n / u / 60), r = n - m * 60 * u; return m + ':' + String(Math.floor(r / u)).padStart(2, '0') + '.' + String(r % u).padStart(d, '0'); };
 const sec = t => t ? t.toFixed(2) + ' s' : '–';
 
@@ -584,7 +584,7 @@ function tick(dt) {
     const g = GRIP[save.mag], gas = isDemo ? botGas(c, T, g * c.kg, [1.05, 1, 1.03, .96][c.i]) : c.done ? false : held[c.i].size > 0;
     const before = c.s, fly = stepCar(c, gas, T, g, dt);
     fume(c, dt); if (!fly) contact(c, dt);
-    if (c.land > 60 && !fly) { const p = F(c.s - 17, c.lane); c.fx = p.x + W / 2; c.fy = p.z + H / 2; c.fz = p.y; c.fvx = c.fvy = 0; puff(c, 4); if (!isDemo) bounce(c.i, c.land); } // dopad po skoku
+    if (c.land > 60 && !fly) { const p = F(c.s - 17, c.lane); c.fx = p.x + W / 2; c.fy = p.z + H / 2; c.fz = p.y; c.fvx = c.fvy = 0; puff(c, 4); if (!isDemo) bounce(c.i, c.land, 'road'); } // dopad po skoku
     if (!isDemo && !c.done) {
       const lap = Math.floor(c.s / T.L);
       if (c.s >= 0 && lap > c.lap || before < 0 && c.s >= 0) {
@@ -631,7 +631,7 @@ function hull(i, id = save.cars[i]) {
   if (shells[id]) return shells[id];
   const set = geometry(id, AUTA[id].colors.paint[0]), all = [], out = [];
   for (const g of Object.values(set.body)) { const a = g.attributes.position; for (let k = 0; k < a.count; k++) all.push([a.getX(k) + 17, a.getY(k) - CG, a.getZ(k), 0]); }
-  for (const [n, x, y, z] of AUTA[id].wheels) { const g = Object.values(set[n])[0]; g.computeBoundingBox(); const t = Math.max(Math.abs(g.boundingBox.min.z), g.boundingBox.max.z); for (const e of [-t, t]) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; all.push([x + 17 + Math.sin(a) * y, y - Math.cos(a) * y - CG, z + e, k === 0 ? 1 : 0]); } }
+  for (const [n, x, y, z] of AUTA[id].wheels) { const t = Math.max(...Object.values(set[n]).map(g => { g.computeBoundingBox(); return Math.max(-g.boundingBox.min.z, g.boundingBox.max.z); })); for (const e of [-t, t]) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; all.push([x + 17 + Math.sin(a) * y, y - Math.cos(a) * y - CG, z + e, k === 0 ? 1 : 0]); } }
   for (let a = -3; a < 4; a++) for (let b = -3; b < 4; b++) for (let c = -3; c < 4; c++) {
     if (Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) < 3) continue; let best = null, far = -1e9;
     for (const q of all) { const d = q[0] * a / 23 + q[1] * b / 6 + q[2] * c / 10; if (d > far) { far = d; best = q; } }
@@ -664,7 +664,7 @@ function knock(c, why, quiet, hit = [0, 0, 0]) {
   if (why === 8) w.multiplyScalar(.3); // nadzvednuté auto už sklon hrbu nekopíruje, příď klesá jen zvolna
   v.y += c.rise; c.air = c.rise = c.tip = 0;
   v.x += hit[0]; v.z += hit[1]; w.y -= hit[2]; v.y += hit[3] || 0;
-  c.front = why === 4; c.crashes++; c.off = 1.7; c.fx = p.x + W / 2; c.fy = p.z + H / 2; c.fz = p.y; c.q = new THREE.Quaternion().setFromRotationMatrix(m).toArray(); c.w = w.toArray(); c.fh = a.h; c.hitAt = 0; [c.fvx, c.fvz, c.fvy] = v.toArray();
+  c.front = why === 4; c.crashes++; c.off = 1.7; c.fx = p.x + W / 2; c.fy = p.z + H / 2; c.fz = p.y; c.q = new THREE.Quaternion().setFromRotationMatrix(m).toArray(); c.w = w.toArray(); c.fh = a.h; c.hitAt = c.rub = 0; c.hitOn = ''; [c.fvx, c.fvz, c.fvy] = v.toArray();
   c.drop = why === 2 || why === 4 || why === 6 || why === 8; // padá z výšky: rána a prach přijdou, až když dopadne
   if (!c.drop) { c.pow = why === 1 ? 'WHOOSH!' : WORDS[c.crashes % 5]; puff(c, 14); if (!quiet) crash(c.i, why === 1 ? .55 : 1); }
   const back = to => { c.s -= ((c.s - to) % T.L + T.L) % T.L; };
@@ -716,9 +716,10 @@ function tread() {
 const SPARKS = 200; let sparks = [], arc;
 function spark(c, n, wild = 1) {
   const b = seat(c.s, c.lane), rail = Math.random() < .5 ? -4.2 : 4.2, p = b.p.clone().addScaledVector(b.r, rail).addScaledVector(b.u, 1.2 + c.air), any = q => (Math.random() - .5) * q;
-  sparks.push({p: p.clone().addScaledVector(b.u, 1.5), v: b.f.clone().multiplyScalar(c.v), r: 9 + 5 * wild + any(4), t: 0, life: .07 + .03 * wild, glow: true, spin: Math.random() * 6.283});
-  for (let i = 0; i < n; i++) { const d = Math.random() < .7 ? Math.sign(rail) : -Math.sign(rail); sparks.push({p: p.clone(), v: b.f.clone().multiplyScalar(c.v * (.45 + Math.random() * .4)).addScaledVector(b.r, d * (60 + Math.random() * 130 * wild)).addScaledVector(b.u, 40 + Math.random() * 110 * wild), r: .7 + Math.random() * .6, t: 0, life: .16 + Math.random() * .26, spin: 0}); }
+  sparks.push({p: p.clone().addScaledVector(b.u, 1.5), v: b.f.clone().multiplyScalar(c.v), r: 3 + 1.6 * wild + any(1.2), t: 0, life: .07 + .03 * wild, glow: true, spin: Math.random() * 6.283});
+  for (let i = 0; i < n; i++) { const d = Math.random() < .7 ? Math.sign(rail) : -Math.sign(rail); sparks.push({p: p.clone(), v: b.f.clone().multiplyScalar(c.v * (.45 + Math.random() * .4)).addScaledVector(b.r, d * (45 + Math.random() * 90 * wild)).addScaledVector(b.u, 35 + Math.random() * 80 * wild), r: .42 + Math.random() * .36, t: 0, life: .16 + Math.random() * .26, spin: 0}); }
   if (sparks.length > SPARKS) sparks.splice(0, sparks.length - SPARKS);
+  c.flash = Math.max(c.flash, Math.min(1, .35 + .45 * wild));
 }
 // Jak slabě kartáčky dosedají: 0 = plná tíha auta, 1 = auto je nadlehčené. V loopingu, na vrcholu hrbu, na svislé stěně a v hammerheadu.
 function loose(c) {
@@ -750,7 +751,7 @@ function arcs() {
       void main() {
         vec4 a = viewMatrix * vec4(at, 1.); q = position.xy; l = look;
         if (look.z > .5) { a.xy += q * look.x * (comic ? 1. : 1.1); gl_Position = projectionMatrix * a; vec4 n = projectionMatrix * vec4(a.xy, a.z + (comic ? 5. : 10.), 1.); gl_Position.z = n.z / n.w * gl_Position.w; }
-        else { vec4 b = viewMatrix * vec4(at - way, 1.); vec2 d = a.xy / a.z - b.xy / b.z; d = dot(d, d) > 1e-10 ? normalize(d) : vec2(0., 1.); a = mix(b, a, q.x * .5 + .5); a.xy += vec2(-d.y, d.x) * q.y * max(look.x, -a.z * .0016) * (comic ? 1. : 1.9); gl_Position = projectionMatrix * a; }
+        else { vec4 b = viewMatrix * vec4(at - way, 1.); vec2 d = a.xy / a.z - b.xy / b.z; d = dot(d, d) > 1e-10 ? normalize(d) : vec2(0., 1.); a = mix(b, a, q.x * .5 + .5); a.xy += vec2(-d.y, d.x) * q.y * max(look.x, -a.z * .0011) * (comic ? 1. : 1.9); gl_Position = projectionMatrix * a; }
       }`,
     fragmentShader: `uniform bool comic; varying vec2 q; varying vec4 l;
       void main() {
@@ -761,9 +762,32 @@ function arcs() {
       }`});
   const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 6; return e;
 }
+// Záblesk osvítí dráhu: průsvitná modrá záře leží na povrchu trati a kopíruje ho i v loopingu. Kreslí se jen pod auty, kterým to právě zajiskřilo.
+const GLINT = [10, 6]; let shine;
+function gloss() {
+  const [A, B] = GLINT, n = (A + 1) * (B + 1), g = new THREE.BufferGeometry(), I = [];
+  for (let c = 0; c < 4; c++) for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) { const o = c * n + i * (B + 1) + j; I.push(o, o + 1, o + B + 1, o + B + 1, o + 1, o + B + 2); }
+  for (const k of ['position', 'look']) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(4 * n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(I); g.setDrawRange(0, 0);
+  const m = new THREE.ShaderMaterial({transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    vertexShader: 'attribute vec3 look; varying vec3 l; void main() { l = look; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 l;
+      void main() {
+        float k = max(0., 1. - length(l.xy)); gl_FragColor = vec4(mix(vec3(.03, .25, 1.), vec3(.35, .7, 1.), k * k), k * k * (3. - 2. * k) * l.z);
+        #include <colorspace_fragment>
+      }`});
+  const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.renderOrder = 2; return e;
+}
+function shed() {
+  const [A, B] = GLINT, g = shine.geometry, {position: p, look: q} = g.attributes; let i = 0, n = 0;
+  if (!calm.matches) for (const c of cars) if (c.flash > .03 && !c.off) {
+    const s = shown(c), k = c.flash * (night ? .75 : .5); n++;
+    for (let a = 0; a <= A; a++) for (let b = 0; b <= B; b++, i++) { const x = (a / A * 2 - 1) * 36, o = clamp(c.lane + (b / B * 2 - 1) * 28, 1 - HALF, HALF - 1), e = F(s + 3 + x, o, .75); p.setXYZ(i, e.x, e.y, e.z); q.setXYZ(i, x / 36, (o - c.lane) / 28, k); }
+  }
+  g.setDrawRange(0, n * A * B * 6); if (n) p.needsUpdate = q.needsUpdate = true;
+}
 function flash() { // jiskry a nové stopy gum do grafické karty
   const {at, way, look: how} = arc.geometry.attributes; arc.geometry.instanceCount = sparks.length; arc.material.uniforms.comic.value = !!save.comic;
-  sparks.forEach((e, i) => { const q = e.t / e.life; at.setXYZ(i, e.p.x, e.p.y, e.p.z); way.setXYZ(i, e.v.x * .045, e.v.y * .045, e.v.z * .045); how.setXYZW(i, e.r * (e.glow ? 1 - q * .5 : 1 - q * .7), 1 - q ** 3, e.glow ? 1 : 0, e.spin); });
+  shed(); sparks.forEach((e, i) => { const q = e.t / e.life; at.setXYZ(i, e.p.x, e.p.y, e.p.z); way.setXYZ(i, e.v.x * .026, e.v.y * .026, e.v.z * .026); how.setXYZW(i, e.r * (e.glow ? 1 - q * .5 : 1 - q * .7), 1 - q ** 3, e.glow ? 1 : 0, e.spin); });
   if (sparks.length) at.needsUpdate = way.needsUpdate = how.needsUpdate = true;
   if (fresh) { // posílá se jen přidaný kus; po přetočení na začátek celý pás
     const g = marks.geometry, a = Math.min(...fresh), n = Math.max(...fresh) - a + 1; for (const q of [g.attributes.position, g.attributes.color]) { q.updateRange.offset = a * 4 * q.itemSize; q.updateRange.count = n * 4 * q.itemSize; q.needsUpdate = true; } g.setDrawRange(0, used * 6); fresh = null;
@@ -777,6 +801,7 @@ function drift(dt) {
   const q = Math.exp(-2.4 * dt); for (const p of parts) { p.t += dt; p.vx *= q; p.vy *= q; p.vz = 15 + (p.vz - 15) * q; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.spin * dt; }
   parts = parts.filter(p => p.t < p.life);
   for (const e of sparks) { e.t += dt; if (!e.glow) e.v.y -= 520 * dt; e.p.addScaledVector(e.v, dt); } sparks = sparks.filter(e => e.t < e.life);
+  const f = Math.exp(-13 * dt); for (const c of cars) c.flash *= f;
 }
 
 /* ---------- 3D scéna ----------
@@ -855,22 +880,22 @@ function tumble(c, dt) {
   v.y -= FALL * dt; v.multiplyScalar(Math.exp(-.12 * dt)); w.multiplyScalar(Math.exp(-.35 * dt)).clampLength(0, 28);
   c.fx += v.x * dt; c.fz += v.y * dt; c.fy += v.z * dt; if (turn > 1e-6) q.premultiply(new THREE.Quaternion().setFromAxisAngle(w.clone().normalize(), turn));
   const iq = q.clone().invert(), inv = x => { x.applyQuaternion(iq); x.set(x.x * SPIN[0], x.y * SPIN[1], x.z * SPIN[2]); return x.applyQuaternion(q); }, nose = V(1, 0, 0).applyQuaternion(q);
-  const line = T.line.filter(e => Math.abs(e.x - c.fx) < 90 && Math.abs(e.y - c.fy) < 90), guard = T.guard.filter(g => Math.abs(g.x - c.fx) < 40 && Math.abs(g.y - c.fy) < 40), hits = []; let sink = 0, bang = 0, grounded = 0;
-  const add = (r0, n, deep, mf, ms) => {
+  const line = T.line.filter(e => Math.abs(e.x - c.fx) < 90 && Math.abs(e.y - c.fy) < 90), guard = T.guard.filter(g => Math.abs(g.x - c.fx) < 40 && Math.abs(g.y - c.fy) < 40), hits = []; let sink = 0, bang = 0, grounded = 0, on = '', rub = '';
+  const add = (r0, n, deep, mf, ms, what) => {
     const f = nose.clone().addScaledVector(n, -nose.dot(n)); if (f.lengthSq() < .01) f.set(n.y, -n.x, 0).lengthSq() < .01 && f.set(1, 0, 0); f.normalize();
     const e = {j: 0, axes: [[n, 0], [f, mf], [n.clone().cross(f), ms]].map(([d, mu]) => { const arm = r0.clone().cross(d), t = inv(arm.clone()); return {d, mu, arm, t, K: 1 + arm.dot(t), j: 0}; })}, vn = v.dot(n) + w.dot(e.axes[0].arm);
-    e.aim = vn < -70 ? -.3 * vn : 0; bang = Math.max(bang, -vn); hits.push(e);
+    e.aim = vn < -70 ? -.3 * vn : 0; if (-vn > bang) { bang = -vn; on = what; } if (rub !== 'wall') rub = what; hits.push(e);
   };
   for (const [x, y, z, wheel] of hull(c.i)) {
     const r0 = V(x, y, z).applyQuaternion(q), X = c.fx + r0.x, Y = c.fy + r0.z, Z = c.fz + r0.y, h = under(X, Y, Z, c.front, line), deep = h - Z;
     if (deep > -.3) { // sklon povrchu; hrana, ze které se padá, sklon nemá
       const g = (a, b) => { const d = under(X + a, Y + b, Z + 2, c.front, line) - under(X - a, Y - b, Z + 2, c.front, line); return Math.abs(d) > 7 ? 0 : d / 4; }, n = V(-g(2, 0), 1, -g(0, 2)).normalize();
-      add(r0, n, deep, wheel ? .24 : .45, wheel ? .62 : .45); sink = Math.max(sink, deep); grounded++; // kola se po směru jízdy odvalují, napříč drhnou
+      add(r0, n, deep, wheel ? .24 : .45, wheel ? .62 : .45, h < 2 ? 'grass' : 'road'); sink = Math.max(sink, deep); grounded++; // kola se po směru jízdy odvalují, napříč drhnou
     }
     let best = null, far = 1e9; for (const g of guard) { const d = (X - g.x) ** 2 + (Y - g.y) ** 2; if (d < far && Z < g.top && Z > (g.low || 0) - 3) { far = d; best = g; } }
     if (best) {
       const e = best.in || Math.sign((c.fx - best.x) * best.nx + (c.fy - best.y) * best.ny) || 1, deep = -e * ((X - best.x) * best.nx + (Y - best.y) * best.ny), along = Math.abs((X - best.x) * best.ny - (Y - best.y) * best.nx);
-      if (deep > 0 && deep < 30 && along < 8) { add(r0, V(best.nx * e, 0, best.ny * e), deep, .3, .3); c.fx += best.nx * e * Math.min(2, deep * .3); c.fy += best.ny * e * Math.min(2, deep * .3); }
+      if (deep > 0 && deep < 30 && along < 8) { add(r0, V(best.nx * e, 0, best.ny * e), deep, .3, .3, 'wall'); c.fx += best.nx * e * Math.min(2, deep * .3); c.fy += best.ny * e * Math.min(2, deep * .3); }
     }
   }
   for (let k = 0; k < 5; k++) for (const e of hits) for (const [i, a] of e.axes.entries()) {
@@ -878,7 +903,7 @@ function tumble(c, dt) {
   }
   // Pevné sloupy a stojky.
   const co = Math.cos(c.fh), si = Math.sin(c.fh), push = (n, arm, m, e) => { // náraz do překážky o hmotnosti m aut
-    const k = arm.clone().cross(n), t = inv(k.clone()), vn = v.dot(n) + w.dot(k); if (vn >= 0) return 0; const j = -(1 + e) * vn / (1 + k.dot(t) + 1 / m); v.addScaledVector(n, j); w.addScaledVector(t, j); bang = Math.max(bang, -vn); return -vn; };
+    const k = arm.clone().cross(n), t = inv(k.clone()), vn = v.dot(n) + w.dot(k); if (vn >= 0) return 0; const j = -(1 + e) * vn / (1 + k.dot(t) + 1 / m); v.addScaledVector(n, j); w.addScaledVector(t, j); if (-vn > bang) { bang = -vn; on = 'wall'; } return -vn; };
   for (const o of T.posts) {
     const dx = o.x - c.fx, dy = o.y - c.fy; if (Math.abs(dx) > 50 || Math.abs(dy) > 50 || c.fz - 2 > o.top) continue;
     const lx = dx * co + dy * si, lz = dy * co - dx * si, px = clamp(lx, -23, 23), pz = clamp(lz, -10, 10); let ex = px - lx, ez = pz - lz, d = Math.hypot(ex, ez); if (d >= o.r) continue;
@@ -894,12 +919,13 @@ function tumble(c, dt) {
   }
   c.fz += Math.max(0, sink - .2) * .35;
   if (grounded > 2 && v.lengthSq() < 900 && w.lengthSq() < 4) { v.multiplyScalar(.9); w.multiplyScalar(.85); }
-  if (bang > 50 && c.off < c.hitAt - .07 || bang > 50 && !c.hitAt) { c.hitAt = c.off; thud(c, bang); if (bang > 160) puff(c, 4); }
+  c.rub = Math.max((c.rub || 0) * Math.exp(-14 * dt), rub ? v.length() : 0); if (rub) c.rubOn = rub; // klouzání po povrchu, pro zvuk drhnutí
+  if (bang > 50 && (!c.hitAt || c.off < c.hitAt - (on === c.hitOn ? .07 : .035))) { c.hitAt = c.off; c.hitOn = on; thud(c, bang, on); if (bang > 160) puff(c, 4); }
   c.q = q.normalize().toArray(); c.w = w.toArray(); [c.fvx, c.fvz, c.fvy] = v.toArray(); c.fh = Math.atan2(nose.z, nose.x);
 }
-function thud(c, v) { // náraz za letu; první tvrdý dopad po pádu z výšky je hlavní rána, škrtnutí cestou jen ťukne
+function thud(c, v, on = 'car') { // náraz za letu; první tvrdý dopad po pádu z výšky je hlavní rána, škrtnutí cestou jen ťukne
   const first = c.drop && v > 150; if (first) { c.drop = false; c.pow = WORDS[c.crashes % 5]; puff(c, 10); }
-  if (phase !== 'menu') first ? crash(c.i, clamp(v / 420, .35, 1)) : bounce(c.i, v);
+  if (phase !== 'menu') { if (first) crash(c.i, clamp(v / 420, .35, 1)); bounce(c.i, v, on); }
 }
 function topple(dt) { // povalená značka zůstane ležet až do dalšího závodu
   for (const o of T.signs) {
@@ -1137,20 +1163,22 @@ function power() {
   wire([V(X, 5, Z), V(X + nx * stop * .4 + 5, 2, Z + nz * stop * .4), V(X + nx * stop * .75 - 4, 2, Z + nz * stop * .75), V(X + nx * stop, 2.5, Z + nz * stop)], dark, 2);
 }
 // Pohozená autíčka kolem trati: každé z jiného modelu, na kolech, na boku nebo na střeše.
-function toyShape(id) { // zjednodušený model do dálky: vrcholy se slijí do mřížky
+function toyShape(id) { // zjednodušené autíčko do dálky v jednom kusu: vrcholy se slijí do mřížky
   if (G['toy' + id]) return G['toy' + id];
-  const A = AUTA[id], set = geometry(id, A.colors.paint[0]), cell = .9, list = [[set.body.one], [set.body.tail, null, STOP[0]], [set.body.s, null, new THREE.Color(.03, .045, .06)]].filter(q => q[0]), spots = new Map(), corner = new Map(), P = [], K = [], C = [], Q = [], S = [], I = [], v = V(0, 0, 0), n = V(0, 0, 0), dark = [.125, .127, .132];
-  for (const [w, x, y, z] of A.wheels) list.push([set[w].one, new THREE.Matrix4().makeRotationY(z > 0 ? Math.PI : 0).setPosition(x, y, z)]);
-  for (const [g, m, tint] of list) {
-    const a = g.attributes, to = new Uint32Array(a.position.count);
+  const A = AUTA[id], set = geometry(id, A.colors.paint[0]), cell = .9, list = [[set.body.one, null, null, true], [set.body.shell, null, null, true], [set.body.tail, null, STOP[0]], [set.body.s, null, new THREE.Color(.03, .045, .06)]].filter(q => q[0]); // tvar, poloha, barva, tmavý spodek
+  for (const [w, x, y, z] of A.wheels) for (const g of [set[w].one, set[w].shell]) if (g) list.push([g, new THREE.Matrix4().makeRotationY(z > 0 ? Math.PI : 0).setPosition(x, y, z)]);
+  const spots = new Map(), corner = new Map(), P = [], K = [], C = [], Q = [], S = [], I = [], dark = [.125, .127, .132];
+  for (const [g, m, tint, under] of list) {
+    const a = g.attributes, p = a.position.array, k = a.normal.array, col = a.color?.array, sf = a.surf?.array, to = new Uint32Array(a.position.count), e4 = m?.elements;
     for (let i = 0; i < to.length; i++) {
-      v.fromBufferAttribute(a.position, i); n.fromBufferAttribute(a.normal, i); let c = tint ? [tint.r, tint.g, tint.b] : [a.color.getX(i), a.color.getY(i), a.color.getZ(i)], s = tint ? [.3, 0, .6] : [a.surf.getX(i), a.surf.getY(i), a.surf.getZ(i)];
-      if (!m && !tint && n.y < -.5 && v.y < 5.6) { c = dark; s = [.36, 1, 1.15]; } if (m) { v.applyMatrix4(m); n.transformDirection(m); }
-      const spot = (Math.round(v.x / cell) + 200) * 65536 + (Math.round(v.y / cell) + 60) * 256 + Math.round(v.z / cell) + 128; let e = spots.get(spot); if (!e) spots.set(spot, e = [0, 0, 0, 0]); e[0] += v.x; e[1] += v.y; e[2] += v.z; e[3]++;
-      const key = (spot * 27 + (Math.round(n.x) + 1) * 9 + (Math.round(n.y) + 1) * 3 + Math.round(n.z) + 1) * 4096 + (c[0] * 15 | 0) * 256 + (c[1] * 15 | 0) * 16 + (c[2] * 15 | 0); let k = corner.get(key);
-      if (k === undefined) { corner.set(key, k = S.length); S.push(e); K.push(0, 0, 0); C.push(...c); Q.push(...s); } K[k * 3] += n.x; K[k * 3 + 1] += n.y; K[k * 3 + 2] += n.z; to[i] = k;
+      const j = i * 3; let x = p[j], y = p[j + 1], z = p[j + 2], u = k[j], v = k[j + 1], w = k[j + 2], c0, c1, c2, s0, s1, s2;
+      if (tint) { c0 = tint.r; c1 = tint.g; c2 = tint.b; s0 = .3; s1 = 0; s2 = .6; } else if (under && v < -.5 && y < 5.6) { [c0, c1, c2] = dark; s0 = .36; s1 = 1; s2 = 1.15; } else { c0 = col[j]; c1 = col[j + 1]; c2 = col[j + 2]; s0 = sf[j]; s1 = sf[j + 1]; s2 = sf[j + 2]; }
+      if (m) { const X = e4[0] * x + e4[4] * y + e4[8] * z + e4[12], Y = e4[1] * x + e4[5] * y + e4[9] * z + e4[13], Z = e4[2] * x + e4[6] * y + e4[10] * z + e4[14], U = e4[0] * u + e4[4] * v + e4[8] * w, L = e4[1] * u + e4[5] * v + e4[9] * w; w = e4[2] * u + e4[6] * v + e4[10] * w; x = X; y = Y; z = Z; u = U; v = L; }
+      const spot = (Math.round(x / cell) + 500) * 262144 + (Math.round(y / cell) + 200) * 512 + Math.round(z / cell) + 256; let e = spots.get(spot); if (!e) spots.set(spot, e = [0, 0, 0, 0, spots.size]); e[0] += x; e[1] += y; e[2] += z; e[3]++;
+      const key = (e[4] * 27 + (Math.round(u) + 1) * 9 + (Math.round(v) + 1) * 3 + Math.round(w) + 1) * 4096 + (c0 * 15 | 0) * 256 + (c1 * 15 | 0) * 16 + (c2 * 15 | 0); let n = corner.get(key);
+      if (n === undefined) { corner.set(key, n = S.length); S.push(e); K.push(0, 0, 0); C.push(c0, c1, c2); Q.push(s0, s1, s2); } K[n * 3] += u; K[n * 3 + 1] += v; K[n * 3 + 2] += w; to[i] = n;
     }
-    for (let i = 0; i < g.index.count; i += 3) { const [p, q, r] = [0, 1, 2].map(k => to[g.index.getX(i + k)]); if (S[p] !== S[q] && S[q] !== S[r] && S[r] !== S[p]) I.push(p, q, r); }
+    const q = g.index.array; for (let i = 0; i < q.length; i += 3) { const a0 = to[q[i]], b0 = to[q[i + 1]], d0 = to[q[i + 2]]; if (S[a0] !== S[b0] && S[b0] !== S[d0] && S[d0] !== S[a0]) I.push(a0, b0, d0); }
   }
   for (const e of S) P.push(e[0] / e[3], e[1] / e[3], e[2] / e[3]);
   const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', P], ['normal', K], ['color', C], ['surf', Q]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); g.setIndex(I); g.normalizeNormals(); return G['toy' + id] = g;
@@ -1317,14 +1345,21 @@ function crossing(z) { // křížový díl: skutečné drážky v obou směrech 
    Počátek je ve vodicím kolíku vpředu, auto míří po ose X. Každý vůz má několik společných povrchů
    (lak, mat, kov, sklo…), barvy jsou uložené ve vrcholech, aby se kreslilo co nejmíň kusů. */
 const AUTA = window.AUTA || {}, FLEET = Object.keys(AUTA);
-const EYE = {ferrari: [-20, 17.5], mclaren: [-20, 17.5], mp44: [-13.5, 13.8], t312: [-13, 15.2], mini: [-3, 15.5], tyrrell: [-16, 14.5], m8: [-7, 15.5], shadow: [-1, 15.5], p34: [-15.5, 14.6], lotus: [-13, 16.2], p911: [-4, 14.6], beetle: [-3, 16.4], p917: [-3, 12.4], gt40: [-4, 13]}; // kamera „Z auta“
+const EYE = {ferrari: [-20, 17.5], mclaren: [-20, 17.5], mp44: [-13.5, 13.8], t312: [-13, 15.2], mini: [-3, 15.5], tyrrell: [-16, 14.5], m8: [-7, 15.5], shadow: [-1, 15.5], p34: [-15.5, 14.6], lotus: [-13, 16.2], p911: [-4, 14.6], beetle: [-3, 16.4], p917: [-3, 12.4], gt40: [-4, 13], f40: [-3.4, 13.4], countach: [-3, 12.9], veyron: [-3.6, 13.4], t603: [-4, 16], f500: [-4, 17.4], s130: [-5, 15.9], l72: [-12.5, 13.6]}; // kamera „Z auta“
 // Rychlost a přilnavost: rychlejší vozy drží o něco hůř. Vyladěno tak, aby průměrné časy vyšly skoro stejně.
-const TALL = ['mini', 'p911', 'beetle'];
-const STATS = {ferrari: [1.04, .992], mclaren: [1.01, 1.016], mp44: [1.05, .983], t312: [1.02, 1.007], mini: [.95, 1.064], tyrrell: [.98, 1.037], m8: [1.07, .968], shadow: [1.062, .976], p34: [1, 1.026], lotus: [1.055, .979], p911: [1.025, 1.004], beetle: [.94, 1.076], p917: [1.06, .977], gt40: [1.045, .988]};
+const TALL = ['mini', 'p911', 'beetle', 't603', 'f500', 's130'];
+const STATS = {ferrari: [1.04, .992], mclaren: [1.01, 1.016], mp44: [1.05, .983], t312: [1.02, 1.007], mini: [.985, 1.034], tyrrell: [.98, 1.037], m8: [1.07, .968], shadow: [1.062, .976], p34: [1, 1.026], lotus: [1.055, .979], p911: [1.025, 1.004], beetle: [.98, 1.04], p917: [1.06, .977], gt40: [1.045, .988], f40: [1.058, .978], countach: [1.048, .986], veyron: [1.08, .968], t603: [.985, 1.036], f500: [.98, 1.042], s130: [.99, 1.034], l72: [1.035, .996]};
 const stats = i => { const [kv, kg] = STATS[save.cars[i]] || [1, 1]; return {kv, kg}; };
 const taken = i => ids.some(j => j < i && save.cars[j] === save.cars[i] && !save.own[j]);
 const paintOf = i => save.own[i] || taken(i) ? COL[i] : AUTA[save.cars[i]].colors.paint[0]; // dvě stejná auta by se pletla
-const bin = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+// Úsporný zápis modelů (viz pack() v modely/auta.py): malá čísla mají jeden znak, větší dva až čtyři; ukládají se rozdíly proti předchozímu vrcholu.
+function digits(s) {
+  const o = new Int32Array(s.length); let n = 0, i = 0; const d = () => { const c = s.charCodeAt(i++); return c - 32 - (c > 34) - (c > 92); };
+  while (i < s.length) { const a = d(); if (a < 76) o[n++] = a; else if (a < 92) o[n++] = 76 + (a - 76) * 93 + d(); else { const b = d(), c = d(); o[n++] = 1564 + (b * 93 + c) * 93 + d(); } }
+  return o.subarray(0, n);
+}
+function steps(s, w) { const q = digits(s), n = q.length / w, o = new Int32Array(q.length); for (let c = 0, k = 0; c < w; c++) for (let i = 0, v = 0; i < n; i++, k++) o[i * w + c] = v += q[k] & 1 ? -(q[k] + 1) / 2 : q[k] / 2; return o; }
+function faces(s) { const q = digits(s); let top = 0; for (let i = 0; i < q.length; i++) if (!(q[i] = top - q[i], q[i] < top)) top++; return q; }
 const raw = {}, built = {}; let SURF;
 function surfaces() {
   // Jednoduché „studio“, které se odráží v laku a chromu.
@@ -1352,15 +1387,16 @@ function surfaces() {
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('* envMapIntensity;', '* envMapIntensity * max(srf.z, 0.);'))
       .replace('#include <emissivemap_fragment>', 'if (srf.z < 0.) { totalEmissiveRadiance = vColor.rgb; diffuseColor.rgb = vec3(0.); }');
   };
-  SURF = {one, low, s: new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, roughness: .04, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5}), env, shine};
+  const [shell, lowShell] = [one, low].map(m => { const e = m.clone(); e.side = THREE.FrontSide; e.onBeforeCompile = m.onBeforeCompile; e.customProgramCacheKey = m.customProgramCacheKey; return e; });
+  SURF = {one, low, shell, lowShell, s: new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, roughness: .04, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5}), env, shine};
 }
 const SHINE = {l: [.24, 0, .75], m: [.85, 0, .5], k: [.17, 1, 1.25], g: [.06, 0, 1.1], e: [1, 0, -1]};
 // Rozmístění samolepek na společném archu: [x, y, šířka, výška]
 const SHEET = {roundel: [0, 0, 256, 256], num: [256, 0, 256, 220]}, SW = 512, SH = 256; // na autech jsou jen startovní čísla, žádné nápisy; ostatní samolepky z modelu se vynechají
-function geometry(id, col) { // pro každý uzel (karoserie, kola) nejvýš tři sítě: povrch, sklo, samolepky
+function geometry(id, col) { // pro každý uzel (karoserie, kola) nejvýš čtyři sítě: tenké plechy, uzavřené díly, sklo, samolepky
   const key = id + col; if (built[key]) return built[key];
-  const A = AUTA[id], src = raw[id] ??= A.parts.map(q => ({n: q.n, m: q.m, p: bin(q.p, Int16Array), k: bin(q.k, Int8Array), i: q.p.length * 3 / 4 / 6 < 65536 ? bin(q.i, Uint16Array) : bin(q.i, Uint32Array), u: q.u && bin(q.u, Uint16Array)})), out = {}, c = new THREE.Color();
-  for (const q of src) { if (q.m.startsWith('decal') && !SHEET[q.m.slice(6)]) continue; const cls = q.m.startsWith('decal') ? 'decal' : A.colors[q.m][1] === 's' ? 's' : q.m === 'tail' ? 'tail' : 'one'; ((out[q.n] ??= {})[cls] ??= []).push(q); }
+  const A = AUTA[id], src = raw[id] ??= A.parts.map(q => ({n: q.n, m: q.m, c: q.c, p: steps(q.p, 3), k: steps(q.k, 3), i: faces(q.i), u: q.u && steps(q.u, 2)})), out = {}, c = new THREE.Color();
+  for (const q of src) { if (q.m.startsWith('decal') && !SHEET[q.m.slice(6)]) continue; const cls = q.m.startsWith('decal') ? 'decal' : A.colors[q.m][1] === 's' ? 's' : q.m === 'tail' ? 'tail' : q.c ? 'shell' : 'one'; /* shell = uzavřené díly, kreslí se jen zvenku */ ((out[q.n] ??= {})[cls] ??= []).push(q); }
   for (const n in out) for (const cls in out[n]) {
     const l = out[n][cls], N = l.reduce((a, q) => a + q.p.length, 0), P = new Float32Array(N), K = new Float32Array(N), C = new Float32Array(N), Q = new Float32Array(N), I = [], U = cls === 'decal' && new Float32Array(N / 3 * 2); let o = 0;
     for (const q of l) {
@@ -1369,7 +1405,7 @@ function geometry(id, col) { // pro každý uzel (karoserie, kola) nejvýš tři
       if (U) for (let i = 0; i < v / 3; i++) { U[o / 3 * 2 + i * 2] = (at[0] + q.u[i * 2] / 65535 * at[2]) / SW; U[o / 3 * 2 + i * 2 + 1] = 1 - (at[1] + (1 - q.u[i * 2 + 1] / 65535) * at[3]) / SH; }
       for (const i of q.i) I.push(i + o / 3); o += v;
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(K, 3)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); else { g.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (cls === 'one') g.setAttribute('surf', new THREE.BufferAttribute(Q, 3)); } g.setIndex(I); out[n][cls] = g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(K, 3)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); else { g.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (cls === 'one' || cls === 'shell') g.setAttribute('surf', new THREE.BufferAttribute(Q, 3)); } g.setIndex(I); out[n][cls] = g;
   }
   if (!out.body.tail) out.body.tail = new THREE.BoxGeometry(.5, 1.2, 1.7).translate(...REAR[id] || [-38, 4.4, 0]);
   return built[key] = out;
@@ -1398,7 +1434,7 @@ function stickers(id) { // samolepky se kreslí až ve hře, aby byly ostré
   const x = AUTA[id].txt, F = '"Barlow Condensed","Arial Narrow",sans-serif';
   const text = (c, t, w, h, col, f = .8, y = .54) => { c.fillStyle = col; c.font = `italic 800 ${h * f}px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, w / 2, h * y, w * .93); };
   const draw = {
-    roundel: [256, 256, (c, w) => { c.fillStyle = '#1b1f26'; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 1, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 7, 0, 7); c.fill(); text(c, x.num, w * .96, w, x.numink || '#14171c', .68, .53); }],
+    roundel: [256, 256, (c, w) => { c.fillStyle = '#1b1f26'; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 4, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 10, 0, 7); c.fill(); text(c, x.num, w * .96, w, x.numink || '#14171c', .68, .53); }],
     num: [256, 220, (c, w, h) => { text(c, x.num, w, h, x.ink, 1, .54); }],
   };
   return stick[id] ??= new THREE.MeshStandardMaterial({map: tex(SW, SH, c => { for (const k in SHEET) { const [px, py] = SHEET[k], [w, h, f] = draw[k]; c.save(); c.translate(px, py); c.beginPath(); c.rect(0, 0, w, h); c.clip(); f(c, w, h); c.restore(); } }), alphaTest: .45, roughness: .45, envMap: SURF.env, envMapIntensity: .4, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2});
@@ -1416,8 +1452,8 @@ function guide() {
 }
 function body(id, col) { // skupina: karoserie a čtyři kola
   const A = AUTA[id], G = geometry(id, col), g = new THREE.Group(), wheels = [];
-  const fill = (to, set) => { for (const cls in set) { const e = new THREE.Mesh(set[cls], cls === 'decal' ? stickers(id) : SURF[cls === 'one' && set === G.body ? 'low' : cls]); e.castShadow = cls === 'one'; e.receiveShadow = cls !== 's'; to.add(e); } };
-  const {tail, ...rest} = G.body; fill(g, rest);
+  const fill = (to, set, low) => { for (const cls in set) { const e = new THREE.Mesh(set[cls], cls === 'decal' ? stickers(id) : SURF[low && {one: 'low', shell: 'lowShell'}[cls] || cls]); e.castShadow = cls === 'one' || cls === 'shell'; e.receiveShadow = cls !== 's'; to.add(e); } };
+  const {tail, ...rest} = G.body; fill(g, rest, true);
   skin.flare ??= tex(128, 128, (c, w) => { const f = c.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [p, q] of [[0, '#ff7a66e0'], [.22, '#ff3a30b0'], [.5, '#ff182450'], [1, '#ff102000']]) f.addColorStop(p, q); c.fillStyle = f; c.fillRect(0, 0, w, w); });
   const stop = {k: 0, aura: halo(tail), lens: new THREE.MeshBasicMaterial({color: STOP[0]}), glow: new THREE.MeshBasicMaterial({map: skin.flare, transparent: true, opacity: 0, visible: false, depthWrite: false, side: THREE.DoubleSide})}; g.add(new THREE.Mesh(tail, stop.lens), new THREE.Mesh(stop.aura, stop.glow));
   for (const [n, x, y, z] of A.wheels) { const w = new THREE.Group(), h = new THREE.Group(); w.position.set(x, y, z); w.rotation.order = 'YXZ'; if (z > 0) h.rotation.y = Math.PI; fill(h, G[n]); w.add(h); g.add(w); wheels.push({w, r: y, front: x > -12}); }
@@ -1456,7 +1492,7 @@ function showcase(dt) {
   }
   gleam(night ? .4 : 1);
 }
-const gleam = q => { for (const [k, v] of [['one', 1], ['low', 1], ['s', 1.5]]) SURF[k].envMapIntensity = v * q; };
+const gleam = q => { for (const [k, v] of [['one', 1], ['low', 1], ['shell', 1], ['lowShell', 1], ['s', 1.5]]) SURF[k].envMapIntensity = v * q; };
 function garage() { // panely: obrázek, jméno a barva vozu
   if (!R) return;
   for (const i of ids) { $('pic' + i).src = portrait(save.cars[i], paintOf(i)); $('kv' + i).style.transform = `scaleX(${(STATS[save.cars[i]][0] - .9) / .18})`; $('kg' + i).style.transform = `scaleX(${(STATS[save.cars[i]][1] - .955) / .09})`;
@@ -1686,7 +1722,7 @@ function init3d() {
   big = new THREE.PerspectiveCamera(36, 1, 40, 16000); cams = ids.length && [0, 1, 2, 3].map(() => Object.assign(new THREE.PerspectiveCamera(60, 1, 3, 13000), {to: V(0, 0, 0), fresh: true}));
   hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.position.set(-520, 1100, -330); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 1.2; sun.shadow.bias = -.0004;
   Object.assign(sun.shadow.camera, {left: -860, right: 860, top: 720, bottom: -720, near: 200, far: 2400}); scene.add(hemi, sun);
-  smoke = haze(); marks = tread(); arc = arcs(); scene.add(smoke, marks, arc);
+  smoke = haze(); marks = tread(); arc = arcs(); shine = gloss(); scene.add(smoke, marks, shine, arc);
   room(); surfaces();
 }
 function setTrack() { T = buildTrack(TRACKS[save.track]); const pos = T.pos; T.pos = (d, o) => pos(d, wide(d, o)); $('note').textContent = TRACKS[save.track].note; $('tName').textContent = $('where').textContent = TRACKS[save.track].name; $('tNum').textContent = `${save.track + 1} / ${TRACKS.length}`; $('tMap').innerHTML = thumb(TRACKS[save.track]); build(); }
@@ -1703,14 +1739,22 @@ const MOTORS = [ // počet válců, rozestupy a síla zážehů, rezonance výfu
   {at: [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6], amp: [1, .9, .96, .9, 1, .88], res: [140, 330, 820], pitch: 1.14, grit: .2}, // řadový šestiválec
   {at: [0, .21, .5, .72], amp: [1, .8, .95, .7], res: [84, 180, 420], pitch: 1.22, grit: .42}, // bublavý boxer
   {at: Array.from({length: 12}, (_, i) => i / 12), amp: [1, .92, .97, .9, 1, .93, .96, .9, 1, .92, .97, .9], res: [210, 540, 1350], pitch: 1.2, grit: .14}, // ječivý dvanáctiválec
+  {at: [0, .25, .5, .75], amp: [1, .9, .97, .88], res: [96, 215, 490], pitch: 1.85, grit: .24}, // vytočený řadový čtyřválec
+  {at: Array.from({length: 8}, (_, i) => i / 8), amp: [1, .9, .97, .88, 1, .92, .95, .9], res: [150, 360, 860], pitch: 1.16, grit: .2}, // závodní osmiválec s rovnoměrnými zážehy
+  {at: [0, .25, .5, .75], amp: [1, .5, .95, .45], res: [88, 200, 440], pitch: 1.85, grit: .4}, // prskavý dvouválec
 ];
+// Hlas auta: motor, ladění podle velikosti karoserie (menší auto = vyšší tón), jak moc je motor venku (0 = pod kapotou, 1 = odkrytý).
+const VOICE = {ferrari: [3, 1.06, .5], mclaren: [3, 1, .5], mp44: [1, 1.08, .5], t312: [3, .97, 1], mini: [4, 1.35, 0], tyrrell: [5, 1.06, 1], p34: [5, 1, 1], lotus: [5, 1.16, .7], m8: [0, 1, 1], shadow: [0, 1.06, 1], p911: [1, 1.05, 0], beetle: [2, 1.5, 0], p917: [3, .78, .5], gt40: [0, 1.04, 0], countach: [3, .62, 0], veyron: [3, .5, 0], t603: [0, .84, 0], f500: [6, 1.6, 0], s130: [4, 1.1, 0], f40: [5, .8, 0], l72: [5, 1.08, 1]};
+const DEEP = .88; // společné ladění všech motorů, menší číslo = hlubší zvuk
+const loops = new Map();
 const TOPS = [140, 250, 370, 500, 690]; // kam sahá který rychlostní stupeň
-function motorLoop(m) {
+function motorLoop(m, open) {
   const sr = 44100, cyc = sr / 20 | 0, n = cyc * 32, d = new Float32Array(n), len = sr * .05 | 0; // 32 cyklů při 2400 ot/min
   for (let c = 0; c < 32; c++) m.at.forEach((a, k) => {
     const p = ((c + a) * cyc + (Math.random() - .5) * cyc * .006 | 0) + n, g = m.amp[k] * (.9 + Math.random() * .2);
-    for (let i = 0; i < len; i++) { const t = i / sr; d[(p + i) % n] += g * (Math.exp(-t / .011) * Math.sin(6.283 * m.res[0] * t) + .7 * Math.exp(-t / .006) * Math.sin(6.283 * m.res[1] * t) + .45 * Math.exp(-t / .003) * Math.sin(6.283 * m.res[2] * t) + m.grit * Math.exp(-t / .0035) * (Math.random() * 2 - 1)); }
+    for (let i = 0; i < len; i++) { const t = i / sr; d[(p + i) % n] += g * (Math.exp(-t / .011) * Math.sin(6.283 * m.res[0] * t) + .7 * Math.exp(-t / .006) * Math.sin(6.283 * m.res[1] * t) + .45 * Math.exp(-t / .003) * Math.sin(6.283 * m.res[2] * t) + m.grit * (.7 + .6 * open) * Math.exp(-t / .0035) * (Math.random() * 2 - 1)); }
   });
+  if (open) for (let k = 0; k < 32 * 16; k++) { const p = k * cyc / 16 + Math.random() * 60 | 0, a = .34 * open * (.6 + Math.random() * .8); for (let i = 0; i < 160; i++) d[(p + i) % n] += a * Math.exp(-i / 38) * (Math.random() * 2 - 1); } // u odkrytého motoru jsou slyšet ventily
   let mean = 0, top = 0; for (const x of d) mean += x / n; for (let i = 0; i < n; i++) { d[i] = Math.tanh((d[i] - mean) * 1.5); top = Math.max(top, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] /= top;
   const b = ac.createBuffer(1, n, sr); b.copyToChannel(d, 0); return b;
 }
@@ -1732,12 +1776,18 @@ function rig() {
   const loop = (buf, to, rate = 1) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, Math.random() * buf.duration); return s; };
   const filt = (type, f, q, to, gain = 0) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = gain; b.connect(to); return b; };
   const vol = to => { const g = ac.createGain(); g.gain.value = 0; g.connect(to); return g; };
-  eng = MOTORS.map((m, i) => {
+  eng = [0, 1, 2, 3].map(i => {
     const pan = ac.createStereoPanner(); pan.connect(out);
-    const g = vol(pan), body = filt('peaking', 320, 1, g, 4), lp = filt('lowpass', 900, .9, body), src = loop(motorLoop(m), lp);
+    const g = vol(pan), low = filt('lowshelf', 150, 1, g, 6), body = filt('peaking', 320, 1, low, 4), top = filt('highshelf', 2300, 1, body), lp = filt('lowpass', 900, .9, top);
     const sg = vol(pan), sq = loop(squeal, sg, .9 + i * .08), rg = vol(pan), rf = filt('bandpass', 700, .7, rg); loop(noise, rf);
-    return {pan, g, lp, src, sg, sq, rg, rf, gear: 0, rpm: 1100, next: 0, cut: 0, hot: false, pop: 0, piece: 0};
+    return {pan, g, lp, body, top, loop, tone: 1, open: 0, sg, sq, rg, rf, gear: 0, rpm: 1100, next: 0, cut: 0, hot: false, pop: 0, piece: 0};
   });
+}
+// Motor podle auta: pod kapotou zní tlumeně a dutě, odkrytý ostře a jsou slyšet ventily.
+function voice(e, i, id) {
+  if (e.id === id) return; const [m, tone, open] = VOICE[id] || [i, 1, .5], k = m + ':' + open, t = ac.currentTime; e.id = id; if (!loops.has(k)) loops.set(k, motorLoop(MOTORS[m], open));
+  e.src?.stop(); e.src = e.loop(loops.get(k), e.lp); e.tone = DEEP * MOTORS[m].pitch * tone * (1 + (i - 1.5) * .012); e.open = open;
+  e.body.frequency.setValueAtTime(230 + 190 * open, t); e.body.gain.setValueAtTime(7 - 5 * open, t); e.top.gain.setValueAtTime(-8 + 14 * open, t);
 }
 // Jeden krok zvuku jednoho auta: v rychlost, u plyn, slip smyk, air letí vzduchem.
 function drive(e, i, t, dt, x) {
@@ -1750,26 +1800,31 @@ function drive(e, i, t, dt, x) {
   }
   e.rpm += (want - e.rpm) * (1 - Math.exp(-dt / (x.air ? .13 : .05)));
   const r = e.rpm / 7600, set = (p, v, k = .03) => p.setTargetAtTime(v, t, k);
-  set(e.src.playbackRate, e.rpm / 2400 * MOTORS[i].pitch * (1 + (Math.random() - .5) * .03 * (1 - r)), .02);
-  set(e.lp.frequency, 420 + e.rpm * .28 + x.u * (1300 + e.rpm * .6)); set(e.g.gain, x.air ? 0 : x.vol * (.4 + .6 * x.u) * (.42 + .58 * r) * (t < e.cut ? .3 : 1), .025);
+  set(e.src.playbackRate, e.rpm / 2400 * e.tone * (1 + (Math.random() - .5) * .03 * (1 - r)), .02);
+  set(e.lp.frequency, (420 + e.rpm * .28 + x.u * (1300 + e.rpm * .6)) * (.62 + .8 * e.open)); set(e.g.gain, x.air ? 0 : x.vol * (1.12 - .12 * e.open) * (.4 + .6 * x.u) * (.42 + .58 * r) * (t < e.cut ? .3 : 1), .025);
   set(e.sg.gain, x.air ? 0 : x.vol * 1.15 * smooth((x.slip - .03) / .36) * clamp(x.v / 160, 0, 1), .035); set(e.sq.playbackRate, .88 + i * .05 + x.slip * .2, .05);
-  set(e.rg.gain, x.air ? 0 : x.vol * .3 * (x.v / 640) ** 1.6); set(e.rf.frequency, 350 + x.v * 1.5); set(e.pan.pan, x.pan, .06);
+  set(e.rg.gain, x.air ? x.vol * .5 * clamp((x.rub - 25) / 380, 0, 1) : x.vol * .3 * (x.v / 640) ** 1.6); set(e.rf.frequency, x.air ? {wall: 1300, grass: 420}[x.on] || 850 : 350 + x.v * 1.5); set(e.pan.pan, x.pan, .06);
   // Po ubrání plynu ve vysokých otáčkách to střelí do výfuku.
   if (x.u > .85) e.hot = true;
-  if (e.hot && x.u < .4) { e.hot = false; if (e.rpm > 4300 && t > e.pop) { e.pop = t + .7; for (let k = 0, n = 2 + Math.random() * 3 | 0; k < n; k++) burst(t + .05 + k * .07 + Math.random() * .05, x.vol * (.9 - k * .15), .045, 260 + Math.random() * 420, e.pan); } }
+  if (e.hot && x.u < .4) { e.hot = false; if (e.rpm > 4300 && t > e.pop) { e.pop = t + .7; for (let k = 0, n = 2 + Math.random() * 3 | 0; k < n; k++) burst(t + .05 + k * .07 + Math.random() * .05, x.vol * (.9 - k * .15), .045, (260 + Math.random() * 420) * (.75 + .6 * e.open), e.pan); } }
   const piece = Math.floor(x.s / 78); if (piece !== e.piece) { e.piece = piece; if (x.v > 30 && !x.air) burst(t, x.vol * .1, .014, 2300, e.pan); } // cvaknutí na spoji dílků
 }
 function burst(t, vol, len, f, to) { // krátká rána ze šumu
   const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = .8;
   g.gain.setValueAtTime(Math.max(.0002, vol), t); g.gain.exponentialRampToValueAtTime(.0001, t + len * 2.2); s.connect(b).connect(g).connect(to); s.start(t, Math.random() * 1.5); s.stop(t + len * 2.3);
 }
-function clack(t, vol, to, k = 1) { // ťuknutí plastové karoserie
-  for (const [f, a, l] of [[640, 1, .06], [1480, .6, .04], [2550, .35, .025]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(vol * a, t); g.gain.exponentialRampToValueAtTime(.0001, t + l); o.connect(g).connect(to); o.start(t); o.stop(t + l); }
-  burst(t, vol * .8, .012, 3000 * k, to);
+function boom(t, vol, len, from, to, out) { // hluboká rána klesajícím tónem
+  const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len * .75); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + .01);
 }
-function smash(i, t, force) { // náraz: dunění, křupnutí, úlomky
-  const to = eng[i].pan, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + .22); g.gain.setValueAtTime(1.1 * force, t); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g).connect(to); o.start(t); o.stop(t + .31);
-  burst(t, 1.7 * force, .12, 900, to); burst(t + .02, .9 * force, .18, 2600, to); for (let k = 0; k < 4; k++) clack(t + .03 + k * .05 + Math.random() * .04, .3 * force, to, .8 + Math.random() * .7);
+function smash(i, t, force) { // náraz: dunění a křupnutí, bez vysokých tónů
+  const to = eng[i].pan; boom(t, 1.1 * force, .3, 150, 38, to); burst(t, 1.7 * force, .12, 900, to); burst(t + .02, .9 * force, .18, 2600, to);
+}
+// Dotyk vylétnutého auta podle povrchu: wall = mantinel, sloup nebo značka, grass = trávník, jinak plast dráhy nebo druhé auto.
+function touch(i, t, f, on) {
+  const to = eng[i].pan;
+  if (on === 'wall') { boom(t, .6 * f, .11, 200, 90, to); burst(t, 1.3 * f, .045, 620, to); burst(t + .012, .6 * f, .08, 1250, to); if (f > .3) burst(t + .075, .4 * f, .05, 430, to); } // dutý plast a dozvuk rozkmitaného mantinelu
+  else if (on === 'grass') { boom(t, f, .17, 105, 42, to); burst(t, 1.3 * f, .07, 310, to); burst(t + .01, .14 * f, .1, 1500, to); } // měkké žuchnutí a šustnutí trávy
+  else { boom(t, .4 * f, .07, 160, 75, to); burst(t, f, .035, 850, to); }
 }
 //SND-END
 function audio() {
@@ -1784,14 +1839,14 @@ function hum() {
   const t = ac.currentTime, dt = clamp(t - heard, .001, .1), n = cars.length, one = shared(), q = one ? null : rects(); heard = t;
   for (const c of cars) {
     const x = one ? T.at(c.s).x / W * 2 - 1 : (q[c.i][0] + q[c.i][2] / 2) / view.w * 2 - 1;
-    drive(eng[c.i], c.i, t, dt, {v: c.v, u: c.off || c.stall || c.air > PIN ? 0 : c.u, slip: c.slip, air: !!c.off || c.air > PIN, s: c.s, vol: .62 / Math.sqrt(n), pan: clamp(x * .75, -.75, .75)});
+    voice(eng[c.i], c.i, save.cars[c.i]); drive(eng[c.i], c.i, t, dt, {v: c.v, u: c.off || c.stall || c.air > PIN ? 0 : c.u, slip: c.slip, air: !!c.off || c.air > PIN, rub: c.off ? c.rub || 0 : 0, on: c.rubOn, s: c.s, vol: .62 / Math.sqrt(n), pan: clamp(x * .75, -.75, .75)});
   }
 }
 function beep(f, len) {
   if (!ac || !save.sound) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len);
 }
 const crash = (i, force = 1) => { if (ac && save.sound) smash(i, ac.currentTime, force); };
-const bounce = (i, v) => { if (ac && save.sound && v > 50) { const t = ac.currentTime, f = Math.min(1, v / 420); clack(t, .3 * f, eng[i].pan, .8 + Math.random() * .4); burst(t, .3 * f, .05, 380, eng[i].pan); } };
+const bounce = (i, v, on) => { if (ac && save.sound && v > 50) touch(i, ac.currentTime, Math.min(1, v / 420) ** .7, on); };
 
 /* ---------- Ovládání ---------- */
 const typing = e => e.target.matches?.('input:not([type=radio])');

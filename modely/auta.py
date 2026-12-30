@@ -1,7 +1,7 @@
 """Modely aut pro autodráhu. Spuštění:
    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P modely/auta.py -- [náhledy do složky]
 Vytvoří ../auta.js (data pro hru) a auta.blend. Osa X míří dopředu, Z nahoru, přední náprava je v x = 0. Jednotka je 10 cm."""
-import bpy, math, json, base64, sys, os
+import bpy, math, json, sys, os
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
@@ -146,7 +146,7 @@ def sym(fn):
 
 # ---------- kola (vnější strana míří na +Y) ----------
 def wheel(kind, r, w, style):
-    global node; node = kind; h = w/2; b = .28*min(1, w/2.4); rr = r*(.62 if style in ('dish', 'mesh', 'mini', 'fuchs', 'five', 'cap', 'step') else .68)
+    global node; node = kind; h = w/2; b = .28*min(1, w/2.4); rr = r*(.62 if style in ('dish', 'mesh', 'mini', 'fuchs', 'five', 'cap', 'step', 'holes') else .56 if style == 'whitewall' else .74 if style == 'multi' else .68)
     lathe('tyre', [(rr, -h*.86), (rr+.12, -h*.97), (r-b*1.6, -h), (r-b*.5, -h*.95), (r, -h*.72), (r+.02, 0), (r, h*.72), (r-b*.5, h*.95), (r-b*1.6, h), (rr+.12, h*.97), (rr, h*.86)], (0, 0, 0), 'rubber', 44)
     lathe('barrel', [(rr, -h*.86), (rr*.96, -h*.6), (rr*.94, h*.5), (rr*.99, h*.84), (rr+.06, h*.93)], (0, 0, 0), 'rim', 40)
     lathe('back', [(0, -h*.3), (rr*.95, -h*.3)], (0, 0, 0), 'black', 28)
@@ -179,6 +179,14 @@ def wheel(kind, r, w, style):
             for d in (-.17, .17): a = k*2*math.pi/5; tube('spoke', [(rr*.18*math.cos(a), h*.42, rr*.18*math.sin(a)), (rr*.97*math.cos(a+d), h*.6, rr*.97*math.sin(a+d))], rr*.075, 'rim', 8)
     if style == 'cap':  # světlý ráfek s chromovou poklicí
         lathe('disc', [(rr*.95, h*.5), (rr*.8, h*.35), (rr*.6, h*.4)], (0, 0, 0), 'white', 32); lathe('capc', [(rr*.68, h*.38), (rr*.66, h*.62), (rr*.5, h*.86), (rr*.25, h*1.0), (0, h*1.04)], (0, 0, 0), 'chrome', 32)
+    if style == 'whitewall':  # bílý bok pneumatiky a chromová poklice
+        lathe('wall', [(r*.82, h*.99), (r*.79, h*1.02), (rr*1.1, h*1.0), (rr*1.04, h*.97)], (0, 0, 0), 'white', 44); lathe('disc', [(rr*1.02, h*.8), (rr*.85, h*.5), (rr*.62, h*.55)], (0, 0, 0), 'paint', 32); lathe('capc', [(rr*.72, h*.5), (rr*.7, h*.75), (rr*.5, h*.98), (rr*.22, h*1.08), (0, h*1.1)], (0, 0, 0), 'chrome', 32)
+    if style == 'holes':  # litý disk s pěti kulatými otvory
+        lathe('disc', [(rr*.97, h*.72), (rr*.82, h*.5), (rr*.4, h*.42), (rr*.3, h*.58), (rr*.2, h*.7), (0, h*.72)], (0, 0, 0), 'rim', 36)
+        for k in range(5): a = k*2*math.pi/5+.3; lathe('hole', [(0, h*.5+.06), (rr*.2, h*.5+.06)], (rr*.6*math.cos(a), 0, rr*.6*math.sin(a)), 'black', 18)
+    if style == 'multi':  # dvanáct tenkých paprsků, leštěný okraj
+        lathe('hub', [(rr*.26, h*.2), (rr*.24, h*.6), (rr*.14, h*.74), (0, h*.76)], (0, 0, 0), 'rim', 20); lathe('ring', [(rr*.99, h*.86), (rr*.95, h*.93), (rr*.88, h*.8)], (0, 0, 0), 'chrome', 40)
+        for k in range(12): a = k*math.pi/6; tube('spoke', [(rr*.2*math.cos(a), h*.5, rr*.2*math.sin(a)), (rr*.92*math.cos(a), h*.8, rr*.92*math.sin(a))], rr*.055, 'rim', 6, flat=1.3)
     if style == 'cover':
         lathe('disc', [(rr*.99, h*.84), (rr*.9, h*.98), (rr*.55, h*.9), (rr*.25, h*.78), (rr*.22, h*.95), (rr*.12, h*1.0), (0, h*1.0)], (0, 0, 0), 'cover', 36)
         lathe('ringc', [(rr*.92, h*1.0), (rr*.86, h*1.0)], (0, 0, 0), 'accent', 36)
@@ -282,7 +290,7 @@ def formule(kind):
 def m8():
     W = lambda x: max(0, 1-min(abs(x), abs(x+24))/6)  # blízkost kola
     S = [(9.2, 1.95, 7.9, 2.0, 8.6, 1.45), (8.5, 2.55, 7.8, 2.85, 9.1, 1.0), (6.2, 3.35, 7.7, 4.3, 9.5, .9), (3.2, 4.0, 7.4, 7.5, 9.8, .9), (0, 4.5, 7.3, 8.5, 9.95, .9), (-3.4, 4.95, 7.3, 7.75, 9.85, .9), (-7, 5.15, 7.6, 5.95, 9.45, .9), (-12, 5.25, 7.7, 5.6, 9.3, .9), (-17, 5.5, 7.6, 6.2, 9.5, .9), (-20.5, 5.75, 7.4, 8.1, 9.95, .9), (-24, 5.8, 7.3, 8.85, 10.05, .9), (-27.6, 5.5, 7.4, 8.3, 9.95, 1.4), (-30, 5.1, 7.7, 7.7, 9.7, 2.6)]
-    body = loft('body', [half(x, [(0, c), (ry*.42, c+.02), (ry-2.7+1.0*(1-W(x)), c+(.2+.62*W(x))*(rz-c)), (ry-.5, rz-.12*(rz-c)), (ry+.75, rz-.05), (sy-.15, rz-.32*(rz-sl)), (sy, sl+.35*(rz-sl)), (sy-.35, sl), (ry*.5, sl), (0, sl)]) for x, c, ry, rz, sy, sl in S], 'paint', 2, crease={7: .7})
+    body = loft('body', [half(x, [(0, c), (ry*.42, c+.02), (ry-2.7+1.0*(1-W(x)), c+(.2+.62*W(x))*(rz-c)), (ry-.5, rz-.12*(rz-c)), (ry+.75, rz-.05), (sy-.15, rz-(.32-.2*sm((-13-x)/6))*(rz-sl)), (sy, sl+.35*(rz-sl)), (sy-.35, sl), (ry*.5, sl), (0, sl)]) for x, c, ry, rz, sy, sl in S], 'paint', 2, crease={7: .7})
     for x, r in ((0, 3.62), (-24, 3.72)):
         c = lathe('arch', [(0, 5.35), (r, 5.35), (r, 12), (0, 12)], (x, 0, 3.35), 'black', 40); cut(body, c)
         c = lathe('arch', [(0, -12), (r, -12), (r, -5.35), (0, -5.35)], (x, 0, 3.35), 'black', 40); cut(body, c)
@@ -304,17 +312,17 @@ def m8():
     for s in (1, -1):
         for d in (0, .45): tube('side', [(-4.6, s*(9.3+d*.3), 1.05-d*.0), (-12, s*(9.5+d*.3), 1.0), (-19.4, s*(9.5+d*.3), 1.05)], .2, 'chrome', 8)
         # Zadní ploutve a křídlo
-        plate('fin', [(-19, 6.6), (-24, 8.3), (-29, 9.4), (-35.4, 10.7), (-35.7, 9.5), (-33.2, 7.2), (-30, 5.2), (-26, 5.4)], .32, 'paint', .1, 'Y', s*9.55)
+        plate('fin', [(-14.6, 5.0), (-17.5, 6.5), (-20.5, 7.9), (-24, 9.15), (-29, 10.35), (-35.6, 11.5), (-36.0, 10.2), (-34.4, 8.9), (-31.6, 7.6), (-29.6, 7.15), (-20.6, 7.15), (-17.5, 5.0)], .34, 'paint', .1, 'Y', s*9.4)
         lathe('lamp', [(0, .22), (.5, .18), (.62, 0)], (-29.98, s*6.2, 6.3), 'tail', 16, 'X', flip=-1)
         plate('duct', [(s*5.0, 1.75), (s*7.4, 1.8), (s*7.4, 2.35), (s*5.0, 2.3)], .08, 'black', 0, 'X', 9.02)
-    sheet('wing', 14, 6, lambda a, b: (-30.4-b*5, (a*2-1)*9.45, 8.75+b*1.15+.18*math.sin(b*3.14)), 'paint', .28); sheet('stripe', 14, 1, lambda a, b: (-34.55-b*.85, (a*2-1)*9.3, 9.96+b*.13), 'accent', .06)
+    sheet('wing', 14, 6, lambda a, b: (-30.9-b*4.7, (a*2-1)*9.3, 9.75+b*1.2+.18*math.sin(b*3.14)), 'paint', .28); sheet('stripe', 14, 1, lambda a, b: (-34.7-b*.85, (a*2-1)*9.2, 10.93+b*.15), 'accent', .06)
     w = parts[-2]['o']; grid = [(-29.2, y) for y in (-6, -3, 0, 3, 6)]
     box('tail', (-30.0, 0, 3.9), (.3, 13, 2.0), 'black', .05)
     for y in (-2.2, 2.2): tube('pipe', [(-28, y, 3.2), (-32, y, 3.4)], .55, 'chrome', 14)
     for k in range(6): box('rib', (-25.5-k*.55, 0, 5.92-.05*k), (.2, 6, .16), 'dark', .04)
     decal(body, 'front', (7.35, 0, 3), (0, 1, 0), (-1, 0, 0), 9.0, 1.9, 'decal:name', nu=14); decal(body, 'num', (3.9, 0, 4), (0, 1, 0), (-1, 0, 0), 4.6, 4.6, 'decal:roundel', round_=True); decal(body, 'st', (-1.6, 0, 5), (0, 1, 0), (-1, 0, 0), 6.0, 2.2, 'decal:sticker', nu=12)
     for s in (1, -1): decal(body, 'sn', (-11.6, s*9.5, 3.55), (-s, 0, 0), (0, 0, 1), 3.4, 3.4, 'decal:roundel', round_=True); decal(body, 'top', (-11, s*7.2, 5.7), (-1*s, 0, 0), (0, -s, 0), 6, 1.9, 'decal:cup', nu=12)
-    decal(w, 'wn', (-32.4, 0, 9.4), (0, 1, 0), (-1, 0, 0), 7.5, 2.3, 'decal:sticker', nu=10)
+    decal(w, 'wn', (-32.9, 0, 10.4), (0, 1, 0), (-1, 0, 0), 7.5, 2.3, 'decal:sticker', nu=10)
     wheel('wf', 3.35, 3.2, 'mesh'); wheel('wr', 3.45, 4.2, 'mesh')
     return dict(scale=1.25, wheels=[['wf', 0, 7.9, 3.35], ['wf', 0, -7.9, 3.35], ['wr', -24, 7.6, 3.45], ['wr', -24, -7.6, 3.45]])
 
@@ -509,7 +517,7 @@ def cabin_ring(z, x0, x1, w, r=.26):
     for i in range(20): a = 2*math.pi*(i+.5)/20; c, s = math.cos(a), math.sin(a); P.append(Vector((xm+h*math.copysign(abs(c)**r, c), w*math.copysign(abs(s)**r, s), z)))
     return P
 def mini():
-    S = [(5.55, 4.6, 3.0, 5.9), (5.25, 5.6, 2.5, 6.7), (4.2, 6.35, 2.1, 7.25), (2, 6.75, 1.9, 7.65), (-1.2, 6.95, 1.9, 8.05), (-3.2, 7.0, 1.9, 8.35), (-9, 7.05, 1.9, 8.4), (-15, 7.05, 1.9, 8.4), (-20, 6.95, 1.9, 8.4), (-23.4, 6.6, 2.1, 8.2), (-24.9, 5.9, 2.5, 7.5), (-25.35, 4.9, 3.1, 6.6)]
+    S = [(5.55, 4.6, 3.0, 5.9), (5.25, 5.6, 2.5, 6.7), (4.2, 6.35, 2.1, 7.25), (2, 6.75, 1.9, 7.65), (-1.2, 6.95, 1.9, 8.05), (-3.2, 7.0, 1.9, 8.35), (-9, 7.05, 1.9, 8.4), (-15, 7.05, 1.9, 8.4), (-20, 6.95, 1.9, 8.45), (-22.8, 6.75, 2.0, 8.4), (-24.2, 6.4, 2.2, 7.7), (-25.1, 6.0, 2.5, 6.5), (-25.5, 5.4, 3.0, 5.3)]
     def bx(x, w): return lambda p: x - (.55 if x > 3 else -.4 if x < -22 else 0)*(p[0]/w)**4
     body = loft('body', [half(bx(x, w), [(0, b), (w*.45, b-.04), (w*.78, b-.12), (w*.96, b-.55), (w, b-.42*(b-a)), (w*1.0, a+.3*(b-a)), (w*.94, a), (w*.5, a), (0, a)]) for x, w, a, b in S], 'paint', 2, crease={6: .5})
     for x in (0, -20.4):
@@ -519,18 +527,19 @@ def mini():
         xm, h = (x0+x1)/2, (x0-x1)/2; P = []
         for i in range(20): a = 2*math.pi*(i+.5)/20; c, s = math.cos(a), math.sin(a); e = r; P.append(Vector((xm+h*math.copysign(abs(c)**e, c), w*math.copysign(abs(s)**e, s), z)))
         return P
-    cab = loft('cabin', [ring(7.7, -2.6, -22.6, 6.6), ring(8.5, -3.2, -22.2, 6.5), ring(10.4, -5.0, -21.2, 6.2), ring(12.2, -6.6, -20.2, 5.75), ring(13.05, -7.5, -19.4, 5.2, .36), ring(13.35, -9.2, -17.6, 3.6, .5)], lambda c: 'white' if c.z > 12.42 else 'paint', 2)
+    cab = loft('cabin', [ring(7.7, -2.6, -23.9, 6.6), ring(8.5, -3.2, -23.4, 6.5), ring(10.4, -5.0, -22.2, 6.2), ring(12.2, -6.6, -20.9, 5.75), ring(13.05, -7.5, -19.9, 5.2, .36), ring(13.35, -9.2, -17.6, 3.6, .5)], lambda c: 'white' if c.z > 12.42 else 'paint', 2)
     split(cab, (12.42, 0))
-    tube('gutter', [Vector((v.x, v.y, 12.42)) for v in ring(12.42, -6.75, -20.05, 5.72, .26)], .13, 'chrome', 8, 4, closed=True)
+    tube('gutter', [Vector((v.x, v.y, 12.42)) for v in ring(12.42, -6.75, -20.72, 5.72, .26)], .13, 'chrome', 8, 4, closed=True)
     # Okna: gumové těsnění a sklo
     win = windows(cab)
-    win((-4.6, 0, 10.45), (0, 1, 0), 10.6, 3.2, .87); win((-21.6, 0, 10.5), (0, -1, 0), 9.4, 2.7, .88)
+    win((-4.6, 0, 10.45), (0, 1, 0), 10.6, 3.2, .87); win((-22.3, 0, 10.35), (0, -1, 0), 10.2, 3.1, .88)
     for s in (1, -1):
-        win((-9.2, s*6.3, 10.45), (-s, 0, 0), 6.0, 3.0, .84, .13*s if s > 0 else -.13); win((-16.7, s*6.3, 10.45), (-s, 0, 0), 6.6, 3.0, .84, -.12*s if s > 0 else .12)
+        win((-9.2, s*6.3, 10.45), (-s, 0, 0), 6.0, 3.0, .84, .13*s if s > 0 else -.13); win((-17.0, s*6.3, 10.45), (-s, 0, 0), 7.2, 3.0, .84, -.12*s if s > 0 else .12)
         # Světla, obrysovky, stupačky, dveře, zrcátka
         lathe('lampring', [(1.3, -.5), (1.34, .15), (1.22, .34), (1.05, .26)], (5.15, s*4.7, 5.75), 'chrome', 28, 'X'); lathe('lamp', [(0, .42), (.6, .36), (1.06, .16)], (5.15, s*4.7, 5.75), 'lamp', 24, 'X')
         lathe('ind', [(0, .4), (.35, .3), (.45, 0)], (5.0, s*4.9, 3.85), 'amber', 14, 'X')
-        box('tail', (-25.0, s*5.35, 5.6), (.5, .85, 1.9), 'tail', .2); box('tailc', (-24.85, s*5.35, 5.6), (.5, 1.1, 2.15), 'chrome', .2)
+        p = onto(body, 'rear', s*5.45, 5.3); taillight((p.x-.1, s*5.45, 5.3), 2.5, 1.25, [(-1, .2, 'tail'), (.2, 1, 'amber')], lean=.22, yaw=-s*.3, rim=('chrome', 1.16), skirt=.9)
+        tube('qseam', [onto(cab, 'rear', s*5.45, 11.9, .0), onto(cab, 'rear', s*5.9, 10, .0), onto(cab, 'rear', s*6.1, 8.9, .0), onto(body, 'rear', s*6.2, 7.6, .0)], .13, 'paint', 8, 4)
         for x, z0, z1 in ((-5.0, 2.2, 8.2), (-13.0, 2.4, 8.2)): decal(body, 'gap', (x, s*7, (z0+z1)/2), (-s, 0, 0), (0, 0, 1), .11, z1-z0, 'black', .02, 1, 12)
         decal(body, 'gap', (-9, s*7, 2.45), (-s, 0, 0), (0, 0, 1), 8, .11, 'black', .02, 12, 1); decal(body, 'trim', (-10.2, s*7, 1.98), (-s, 0, 0), (0, 0, 1), 14, .3, 'chrome', .08, 14, 1)
         tube('handle', [(-11.9, s*7.12, 6.9), (-11.9, s*7.4, 6.9), (-10.6, s*7.4, 6.9)], .11, 'chrome', 8)
@@ -549,10 +558,12 @@ def mini():
     tube('bump', [(4.5, 6.6, 2.75), (5.5, 5.4, 2.7), (5.95, 2.6, 2.7), (6.0, 0, 2.7), (5.95, -2.6, 2.7), (5.5, -5.4, 2.7), (4.5, -6.6, 2.75)], .33, 'chrome', 10, 6); tube('bumpr', [(-24.6, 6.4, 3.0), (-25.6, 5.0, 3.0), (-25.95, 0, 3.0), (-25.6, -5.0, 3.0), (-24.6, -6.4, 3.0)], .33, 'chrome', 10, 6)
     decal(body, 'plate', (5, 0, 2.95), (0, 1, 0), (0, 0, 1), 4.2, 1.0, 'black', .5) if False else box('plate', (6.35, 0, 2.6), (.1, 4.4, 1.0), 'black', .03)
     sheet('platef', 2, 1, lambda a, b: (6.42, (a*2-1)*2.1, 2.15+b*.9), 'decal:plate', .0) if False else None
-    decal(body, 'boot', (-25.3, 0, 6.3), (0, -1, 0), (0, 0, 1), 5.2, 1.3, 'decal:name', .06, 10, 3); decal(body, 'bname', (4.3, 0, 7), (0, 1, 0), (-1, 0, 0), 2.6, 1.0, 'decal:badge', .06)
+    decal(body, 'bname', (4.3, 0, 7), (0, 1, 0), (-1, 0, 0), 2.6, 1.0, 'decal:badge', .06)
     decal(cab, 'roof', (-13, 0, 13), (0, 1, 0), (-1, 0, 0), 5.6, 5.6, 'decal:roundel', round_=True)
-    tube('exh', [(-24, -2.6, 1.7), (-26.4, -2.6, 1.7)], .32, 'chrome', 12); lathe('cap', [(0, .3), (.5, .25), (.55, 0)], (-23.2, 6.35, 7.3), 'chrome', 16, 'Y')
-    decal(body, 'boott', (-25, 0, 7.45), (0, -1, 0), (0, 0, 1), 8.8, .1, 'black', .03, 12, 1)
+    tube('exh', [(-24, -2.6, 1.7), (-26.4, -2.6, 1.7)], .32, 'chrome', 12); lathe('cap', [(0, .3), (.5, .25), (.55, 0)], (-22.6, 6.62, 7.4), 'chrome', 16, 'Y')
+    L = rounded([(-4.2, 7.75), (4.2, 7.75), (4.4, 3.75), (-4.4, 3.75)], .9); seam(body, 'rear', [tuple(p) for p in L]+[tuple(L[0])], .055)
+    q = onto(body, 'rear', 0, 5.6); box('platerr', (q.x-.1, 0, 5.6), (.14, 5.0, 1.2), 'black', .04, (0, .3, 0)); box('platel', (q.x+.1, 0, 6.55), (.7, 2.0, .35), 'chrome', .12, (0, .3, 0)); q = onto(body, 'rear', 0, 4.35); tube('booth', [(q.x+.1, -.55, 4.35), (q.x-.3, -.45, 4.35), (q.x-.3, .45, 4.35), (q.x+.1, .55, 4.35)], .12, 'chrome', 8)
+    for s in (1, -1): q = onto(body, 'rear', s*2.6, 3.72); box('hingeb', tuple(q), (.3, .7, .3), 'chrome', .08)
     wheel('wf', 2.5, 1.9, 'mini')
     return dict(scale=1.48, wheels=[['wf', 0, 6.35, 2.5], ['wf', 0, -6.35, 2.5], ['wf', -20.4, 6.35, 2.5], ['wf', -20.4, -6.35, 2.5]])
 
@@ -568,6 +579,11 @@ def pchip(K):
     def f(x):
         x = min(max(x, X[0]), X[-1]); i = min(int(np.searchsorted(X, x, 'right'))-1, len(X)-2); q = h[i, 0]; t = (x-X[i])/q
         return Y[i]*(1+2*t)*(1-t)**2 + m[i]*q*t*(1-t)**2 + Y[i+1]*t*t*(3-2*t) + m[i+1]*q*t*t*(t-1)
+    return f
+def poly(K):
+    """Lomená čára přes zadané body: [(x, v…)] -> f(x)."""
+    K = sorted(K); X = [k[0] for k in K]; Y = np.array([k[1:] for k in K], float)
+    def f(x): x = min(max(x, X[0]), X[-1]); i = min(int(np.searchsorted(X, x, 'right'))-1, len(X)-2); return Y[i]+(Y[i+1]-Y[i])*(x-X[i])/(X[i+1]-X[i])
     return f
 sm = lambda t: (lambda q: q*q*(3-2*q))(min(1, max(0, t)))
 def stations(x0, x1, n): return [x0+(x1-x0)*(.45*i/n + .55*(.5-.5*math.cos(math.pi*i/n))) for i in range(n+1)]
@@ -586,6 +602,14 @@ def hull(name, lines, x0, x1, mat='paint', nx=76, ns=4, bend=lambda x, y: x):
             for k in range(ns): t = k/ns; H.append(b*(2*t**3-3*t*t+1) + t1*kb*(t**3-2*t*t+t) + c*(3*t*t-2*t**3) + t2*kb*(t**3-t*t))
         H.append(P[-1]); R.append([Vector((bend(x, v.y), v.y, v.z)) for v in H] + [Vector((bend(x, v.y), -v.y, v.z)) for v in reversed(H[1:-1])])
     return skin(name, R, mat)
+def slab(name, lines, mat='paint', bend=lambda x, y: x, step=1.3, ns=3):
+    """Hranatá karoserie: rovné plochy mezi podélnými liniemi, hrany zůstanou ostré."""
+    fs = [poly(l) for l in lines]; X = sorted({p[0] for l in lines for p in l}, reverse=True); R = []
+    X = [a+(b-a)*k/n for a, b in zip(X, X[1:]) for n in [max(1, math.ceil((a-b)/step))] for k in range(n)] + X[-1:]
+    for x in X:
+        P = [Vector((0, *f(x))) for f in fs]; P[0].y = P[-1].y = 0; H = [a.lerp(b, k/ns) for a, b in zip(P, P[1:]) for k in range(ns)] + P[-1:]
+        R.append([Vector((bend(x, v.y), v.y, v.z)) for v in H] + [Vector((bend(x, v.y), -v.y, v.z)) for v in reversed(H[1:-1])])
+    o = skin(name, R, mat); parts[-1]['sharp'] = 11; return o
 def cabin(name, prof, width, base, crown=.5, r=.9, mat='paint', nx=60, front=1.5, rear=1.0, half_w=6.5):
     """Kabina: boční profil střechy a šířka podle výšky; čelní i zadní sklo jsou v půdorysu vypouklé."""
     f = pchip(prof); x0, x1 = prof[0][0], prof[-1][0]; xm = max(prof, key=lambda p: p[1])[0]; R = []
@@ -598,9 +622,17 @@ def cabin(name, prof, width, base, crown=.5, r=.9, mat='paint', nx=60, front=1.5
         H.append((0, base)); b = lambda y: x - front*(y/half_w)**2*sm((x-xm)/(x0-xm)*1.6) + rear*(y/half_w)**2*sm((x-xm)/(x1-xm)*1.6)
         R.append([Vector((b(y), y, z)) for y, z in H] + [Vector((b(y), -y, z)) for y, z in reversed(H[1:-1])])
     return skin(name, R, mat)
+def bisect(me, planes):
+    if not planes: return
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me)
+    for co, no, *lim in planes:  # třetí údaj: řezat jen plošky před daným x
+        f = [q for q in bm.faces if not lim or q.calc_center_median().x > lim[0]]
+        bmesh.ops.bisect_plane(bm, geom=f+list({e for q in f for e in q.edges})+list({v for q in f for v in q.verts}), plane_co=co, plane_no=no, dist=.0005)
+    bm.to_mesh(me); bm.free()
 def surf(o, memo={}):
-    k = (o.name, id(o.data), len(o.modifiers))
-    if k not in memo: bpy.context.view_layer.update(); me = evalmesh(o); memo[k] = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(q.vertices) for q in me.polygons]); bpy.data.meshes.remove(me)
+    k = (o.name, id(o.data), len(o.modifiers), sum(len(p.get('split', [])) for p in parts if p['o'] is o))
+    if k not in memo: bpy.context.view_layer.update(); me = evalmesh(o); bisect(me, [q for p in parts if p['o'] is o for q in p.get('split', [])]); me.calc_loop_triangles(); memo[k] = BVHTree.FromPolygons([v.co for v in me.vertices], [tuple(q.vertices) for q in me.loop_triangles]); bpy.data.meshes.remove(me)
     return memo[k]
 FACES = {'left': (lambda a, b: Vector((a, 40, b)), Vector((0, -1, 0))), 'right': (lambda a, b: Vector((a, -40, b)), Vector((0, 1, 0))), 'front': (lambda a, b: Vector((60, a, b)), Vector((-1, 0, 0))), 'rear': (lambda a, b: Vector((-80, a, b)), Vector((1, 0, 0))), 'top': (lambda a, b: Vector((a, b, 60)), Vector((0, 0, -1)))}
 def onto(o, face, a, b, off=0):
@@ -612,18 +644,48 @@ def rounded(P, r):
     out = []; n = len(P)
     for i in range(n):
         p, a, b = (Vector(P[k % n][:2]) for k in (i, i-1, i+1)); q = P[i][2] if len(P[i]) > 2 else r; d1, d2 = a-p, b-p; k = min(q, d1.length*.48, d2.length*.48); s, e = p+d1.normalized()*k, p+d2.normalized()*k
-        out += [s*(1-t)**2 + p*2*t*(1-t) + e*t*t for t in (0, .2, .4, .6, .8, 1)]
+        out += [s*(1-t)**2 + p*2*t*(1-t) + e*t*t for t in ((0, .25, .5, .75, 1) if k > .25 else (0, .5, 1))]
     res = []
-    for i, p in enumerate(out): q = out[(i+1) % len(out)]; m = max(1, math.ceil((q-p).length/.8)); res += [p+(q-p)*j/m for j in range(m)] if (q-p).length > 1e-4 else []
+    for i, p in enumerate(out): q = out[(i+1) % len(out)]; m = max(1, math.ceil((q-p).length/1.1)); res += [p+(q-p)*j/m for j in range(m)] if (q-p).length > 1e-4 else []
     return res
-def pane(o, face, P, mat='window', r=.5, rim='chrome', rr=.1, off=.06, name='win', rows=6):
+def taillight(c, h, w, parts, lean=0, yaw=0, depth=.4, skirt=1.7, rim=('chrome', 1.26)):
+    """Svislé zadní světlo: vypouklé sklo rozdělené na barevná pole v chromovém rámečku, který sahá do karoserie."""
+    M = Matrix.Translation(c) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(lean, 4, 'Y'); hw = lambda v: w/2*(1-min(.995, abs(v))**5)**.42
+    for a, b, m in parts:
+        o = sheet('tl', 10, 8, lambda i, j: (-depth*math.sqrt(1-.85*(2*j-1)**2)*(1-.75*abs(a+(b-a)*i)**6), (2*j-1)*hw(a+(b-a)*i), (a+(b-a)*i)*h/2), m, .05); o.data.transform(M)
+    O = [(s*hw(v), v*h/2) for s, r in ((1, 1), (-1, -1)) for v in [r*math.sin(math.radians(q)) for q in range(-84, 85, 12)]]
+    o = skin('tlc', [[Vector((x, y*k, z*(1+(k-1)*w/h))) for y, z in O] for x, k in ((.1, .96), (-.16, 1.02), (-.12, rim[1]-.05), (.1, rim[1]), (skirt, rim[1]))], rim[0]); o.data.transform(M)
+
+def dense(o, face, O, c, tol):
+    """Nejmenší počet řad, při kterém ploška nikde nezajede pod karoserii o víc než tol."""
+    d = FACES[face][1]; at = lambda q: onto(o, face, *q).dot(d); n = len(O)
+    for rows in range(2, 7):
+        ok = True
+        for i in range(0, n, 2):
+            a, b = O[i], O[(i+1) % n]
+            for k in range(rows):
+                p, q, u = c+(a-c)*k/rows, c+(a-c)*(k+1)/rows, c+(b-c)*(k+1)/rows
+                if (at(p)+at(q))/2-at((p+q)/2) > tol or (at(p)+at(u))/2-at((p+u)/2) > tol: ok = False; break
+            if not ok: break
+        if ok: return rows
+    return 7
+def pane(o, face, P, mat='window', r=.5, rim='chrome', rr=.1, off=.06, name='win', rows=0):
     """Díl vymezený obrysem a položený na karoserii: okno, světlo, mřížka, pruh."""
-    O = rounded(P, r); c = sum(O, Vector((0, 0)))/len(O); n = len(O); V = [onto(o, face, *c, off)] + [onto(o, face, *(c+(p-c)*k/rows), off) for k in range(1, rows+1) for p in O]
+    O = rounded(P, r); c = sum(O, Vector((0, 0)))/len(O); n = len(O); rows = rows or dense(o, face, O, c, off*.55); V = [onto(o, face, *c, off)] + [onto(o, face, *(c+(p-c)*k/rows), off) for k in range(1, rows+1) for p in O]
     F = [(0, 1+i, 1+(i+1) % n) for i in range(n)] + [(1+k*n+i, 1+(k+1)*n+i, 1+(k+1)*n+(i+1) % n, 1+k*n+(i+1) % n) for k in range(rows-1) for i in range(n)]; a = add(name, V, F, mat)
     d = FACES[face][1]; bpy.context.view_layer.update()
     if sum((q.normal.dot(d) for q in a.data.polygons)) > 0: a.data.flip_normals()
-    if rim: tube('rim', [onto(o, face, *p, off*.7) for p in O], rr, rim, 6, closed=True)
+    if rim: tube('rim', [onto(o, face, *p, off*.7) for p in O], rr, rim, 5, closed=True)
     return a
+def plaque(o, P, f, mat, rim, rr=.12, r=.5, off=.06, deep=1.4):
+    """Mřížka na přídi: vlastní hladká plocha x = f(y, z) posunutá těsně před karoserii, takže ji nepřeruší hrana přídě; okraj sahá dovnitř."""
+    O = rounded(P, r); n = len(O); c = sum(O, Vector((0, 0)))/n; q = [c+(p-c)*k/4 for k in range(1, 5) for p in O]
+    d = max(onto(o, 'front', *p).x-f(*p) for p in [c]+q)+off; at = lambda p, b=0: Vector((f(*p)+d-b, *p))
+    a = add('grille', [at(c)]+[at(p) for p in q], [(0, 1+i, 1+(i+1) % n) for i in range(n)]+[(1+k*n+i, 1+(k+1)*n+i, 1+(k+1)*n+(i+1) % n, 1+k*n+(i+1) % n) for k in range(3) for i in range(n)], mat); bpy.context.view_layer.update()
+    if sum(g.normal.x for g in a.data.polygons) < 0: a.data.flip_normals()
+    b = add('grilles', [at(p, z) for z in (.01, deep) for p in O], [(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)], rim); m = sum((v.co for v in b.data.vertices), Vector())/(2*n)
+    if sum(g.normal.dot(g.center-m) for g in b.data.polygons) < 0: b.data.flip_normals()
+    tube('rim', [at(p) for p in O], rr, rim, 6, closed=True)
 def seam(o, face, P, r=.045, mat='black', off=.0, soft=0):
     if soft: P = [(p.x, p.y) for p in smooth_path([(*p, 0) for p in P], soft)]
     tube('seam', [onto(o, face, *p, off) for q in [[Vector(p) for p in P]] for i in range(len(q)-1) for m in [max(1, math.ceil((q[i+1]-q[i]).length/.6))] for p in [q[i]+(q[i+1]-q[i])*j/m for j in range(m+(i == len(q)-2))]], r, mat, 5)
@@ -646,30 +708,31 @@ def stripes(o, *planes):
 
 # ---------- Porsche 911 Carrera RS (1973) ----------
 def p911():
-    bend = lambda x, y: x - 2.0*(abs(y)/8)**2.6*sm((x-.5)/6) + 1.9*(abs(y)/8)**3*sm((-26-x)/6)
+    bend = lambda x, y: x - 1.5*(abs(y)/8)**2.6*sm((x-.5)/6) + 1.9*(abs(y)/8)**3*sm((-26-x)/6)
     body = hull('body', [
-        [(7.9, 0, 4.6), (7.5, 0, 5.3), (6.6, 0, 5.8), (4.5, 0, 6.5), (2, 0, 7.15), (-1, 0, 7.8), (-4.5, 0, 8.45), (-10, 0, 8.6), (-22, 0, 8.7), (-26.5, 0, 8.7), (-29, 0, 8.0), (-31, 0, 7.2), (-32.6, 0, 6.3), (-33.4, 0, 5.0), (-33.6, 0, 4.2)],
+        [(7.9, 0, 4.6), (7.5, 0, 5.3), (6.6, 0, 5.75), (4.5, 0, 6.4), (2, 0, 7.05), (-1, 0, 7.8), (-4.5, 0, 8.45), (-10, 0, 8.6), (-22, 0, 8.7), (-26.5, 0, 8.7), (-29, 0, 8.0), (-31, 0, 7.2), (-32.6, 0, 6.3), (-33.4, 0, 5.0), (-33.6, 0, 4.2)],
         [(7.9, 2.0, 4.6), (7.5, 2.2, 5.28), (6.6, 2.4, 5.77), (4.5, 2.6, 6.46), (2, 2.8, 7.1), (-1, 3.0, 7.75), (-4.5, 3.2, 8.4), (-22, 3.2, 8.7), (-26.5, 3.2, 8.65), (-29, 3.1, 7.95), (-31, 2.9, 7.15), (-32.6, 2.6, 6.25), (-33.4, 2.4, 5.0), (-33.6, 2.2, 4.2)],
-        [(7.9, 3.7, 4.55), (7.5, 3.9, 5.15), (6.6, 4.05, 5.6), (4.5, 4.3, 6.25), (2, 4.6, 6.95), (-1, 4.9, 7.65), (-4.5, 5.2, 8.35), (-10, 5.4, 8.7), (-22, 5.4, 8.85), (-26.5, 5.1, 8.5), (-29, 4.9, 7.85), (-31, 4.6, 7.05), (-32.6, 4.2, 6.15), (-33.4, 3.8, 5.0), (-33.6, 3.5, 4.2)],
-        [(7.9, 5.3, 4.5), (7.55, 5.6, 5.6), (7.1, 5.7, 6.75), (6.5, 5.75, 7.2), (5, 5.8, 7.5), (2.5, 6.0, 7.9), (0, 6.2, 8.15), (-3, 6.4, 8.4), (-6, 6.6, 8.6), (-12, 6.75, 8.8), (-18, 6.8, 8.9), (-22.7, 6.75, 8.75), (-26, 6.45, 8.25), (-29, 6.0, 7.5), (-31, 5.6, 6.8), (-32.6, 5.1, 6.0), (-33.4, 4.7, 4.95), (-33.6, 4.4, 4.2)],
-        [(7.9, 6.0, 4.4), (7.55, 6.4, 5.2), (7.1, 6.75, 6.1), (6.5, 6.9, 6.6), (5, 7.1, 6.95), (2.5, 7.35, 7.3), (0, 7.5, 7.45), (-3, 7.55, 7.6), (-8, 7.55, 7.8), (-18, 7.6, 8.0), (-22.7, 7.75, 7.75), (-26, 7.5, 7.3), (-29, 7.0, 6.75), (-31, 6.5, 6.15), (-32.6, 5.9, 5.6), (-33.4, 5.3, 4.8), (-33.6, 4.9, 4.2)],
-        [(7.9, 6.3, 4.2), (7.55, 6.8, 4.6), (6.5, 7.35, 5.2), (5, 7.65, 5.6), (2.5, 7.95, 5.9), (0, 8.05, 6.0), (-5, 8.0, 6.0), (-12, 7.95, 6.1), (-18, 8.05, 6.2), (-22.7, 8.26, 6.2), (-26, 8.1, 5.9), (-29, 7.6, 5.5), (-31, 7.1, 5.1), (-32.6, 6.4, 4.8), (-33.4, 5.7, 4.5), (-33.6, 5.2, 4.1)],
-        [(7.9, 6.1, 3.7), (6.5, 7.25, 3.7), (2.5, 7.85, 3.6), (-5, 7.9, 3.7), (-18, 7.95, 3.7), (-22.7, 8.15, 3.8), (-29, 7.4, 3.9), (-32.6, 6.2, 3.9), (-33.6, 5.1, 3.9)],
-        [(7.9, 5.4, 3.1), (6.5, 6.6, 2.6), (2.5, 7.3, 2.2), (-5, 7.45, 2.0), (-18, 7.5, 2.0), (-22.7, 7.5, 2.3), (-29, 6.7, 3.0), (-33.6, 4.6, 3.5)],
+        [(7.9, 3.7, 4.55), (7.5, 3.9, 5.15), (6.6, 4.15, 5.55), (4.5, 4.35, 6.1), (2, 4.55, 6.75), (-1, 4.8, 7.5), (-4.5, 5.2, 8.35), (-10, 5.4, 8.7), (-22, 5.4, 8.85), (-26.5, 5.1, 8.5), (-29, 4.9, 7.85), (-31, 4.6, 7.05), (-32.6, 4.2, 6.15), (-33.4, 3.8, 5.0), (-33.6, 3.5, 4.2)],
+        [(7.9, 5.1, 4.5), (7.6, 5.65, 5.0), (7.1, 5.8, 6.0), (6.4, 5.85, 7.05), (5.6, 5.9, 7.5), (4, 5.95, 7.8), (2, 6.05, 8.05), (0, 6.2, 8.25), (-3, 6.4, 8.45), (-6, 6.6, 8.6), (-12, 6.75, 8.8), (-18, 6.8, 8.9), (-22.7, 6.75, 8.75), (-26, 6.45, 8.25), (-29, 6.0, 7.5), (-31, 5.6, 6.8), (-32.6, 5.1, 6.0), (-33.4, 4.7, 4.95), (-33.6, 4.4, 4.2)],
+        [(7.9, 5.35, 4.4), (7.6, 6.6, 4.85), (7.1, 7.05, 5.7), (6.4, 7.2, 6.55), (5.6, 7.25, 6.95), (4, 7.2, 7.25), (2, 7.38, 7.45), (0, 7.5, 7.55), (-3, 7.55, 7.65), (-8, 7.55, 7.8), (-18, 7.6, 8.0), (-22.7, 7.75, 7.75), (-26, 7.5, 7.3), (-29, 7.0, 6.75), (-31, 6.5, 6.15), (-32.6, 5.9, 5.6), (-33.4, 5.0, 4.8), (-33.6, 4.3, 4.2)],
+        [(7.9, 5.0, 4.2), (7.55, 6.5, 4.6), (6.5, 7.6, 5.2), (5, 7.8, 5.6), (2.5, 7.95, 5.9), (0, 8.05, 6.0), (-5, 8.0, 6.0), (-12, 7.95, 6.1), (-18, 8.05, 6.2), (-22.7, 8.26, 6.2), (-26, 8.1, 5.9), (-29, 7.6, 5.5), (-31, 7.1, 5.1), (-32.6, 6.4, 4.8), (-33.4, 5.2, 4.5), (-33.6, 4.4, 4.1)],
+        [(7.9, 4.5, 3.7), (6.5, 6.8, 3.7), (4.6, 7.55, 3.7), (2.5, 7.85, 3.6), (-5, 7.9, 3.7), (-18, 7.95, 3.7), (-22.7, 8.15, 3.8), (-29, 7.4, 3.9), (-32.6, 5.9, 3.9), (-33.6, 4.3, 3.9)],
+        [(7.9, 4.8, 3.1), (6.5, 6.0, 2.7), (2.5, 7.3, 2.2), (-5, 7.45, 2.0), (-18, 7.5, 2.0), (-22.7, 7.5, 2.3), (-29, 6.7, 3.0), (-33.6, 4.0, 3.5)],
         [(7.9, 3.0, 3.0), (2.5, 5.0, 2.0), (-18, 5.0, 1.9), (-29, 4.0, 2.8), (-33.6, 2.6, 3.4)], [(7.9, 0, 3.0), (2.5, 0, 2.0), (-18, 0, 1.9), (-29, 0, 2.8), (-33.6, 0, 3.4)]], 7.9, -33.6, bend=bend, nx=84)
     arches(body, ((0, 3.2, 3.5), (-22.7, 3.2, 3.55)), 5.4)
     wd = pchip([(7.5, 7.05), (8.6, 6.85), (10, 6.35), (12.2, 5.35), (13.2, 4.9)]); taper = pchip([(-30, .72), (-26, .84), (-21, .97), (-17, 1), (0, 1)])
-    cab = cabin('cabin', [(-3.7, 8.0), (-4.4, 8.7), (-6.4, 10.1), (-8.3, 11.45), (-9.8, 12.35), (-11.2, 12.85), (-13, 13.12), (-15, 13.15), (-17.5, 12.9), (-20, 12.25), (-23, 11.0), (-26, 9.5), (-28.3, 8.2), (-30, 7.2)], lambda z, x: float(wd(z)[0]*taper(x)[0]), 7.5, .42, 1.0, front=1.7, rear=1.6)
-    pane(cab, 'front', [(-5.75, 9.15), (5.75, 9.15), (4.5, 12.35), (-4.5, 12.35)], r=.8); pane(cab, 'rear', [(-4.7, 9.75, 1.0), (4.7, 9.75, 1.0), (4.15, 12.1, .9), (-4.15, 12.1, .9)], r=.9)
+    cab = cabin('cabin', [(-3.7, 8.0), (-4.4, 8.7), (-6.4, 10.1), (-8.3, 11.45), (-9.8, 12.35), (-11.2, 12.85), (-13, 13.12), (-15, 13.18), (-17.5, 13.0), (-20, 12.42), (-23, 11.2), (-26, 9.65), (-28.3, 8.25), (-30, 7.2)], lambda z, x: float(wd(z)[0]*taper(x)[0]), 7.5, .36, .8, front=1.7, rear=1.5)
+    pane(cab, 'front', [(-5.75, 9.15), (5.75, 9.15), (4.5, 12.35), (-4.5, 12.35)], r=.8); pane(cab, 'rear', [(-4.95, 9.85, 1.0), (4.95, 9.85, 1.0), (4.5, 12.35, .8), (-4.5, 12.35, .8)], r=.9)
     # Zadní mřížka a kachní ocásek
-    pane(cab, 'top', [(-26.0, -2.7), (-26.0, 2.7), (-27.6, 2.7), (-27.6, -2.7)], 'black', .25, 'black', .05, .05)
-    for i in range(6): seam(cab, 'top', [(-26.25-i*.23, -2.5), (-26.25-i*.23, 2.5)], .05, 'dark', .1)
-    loft('duck', [half(x, [(0, b), (w*.55, b-.02), (w*.9, b-.08), (w, b-.3), (w*1.0, a+.3*(b-a)), (w*.9, a), (0, a)]) for x, w, a, b in [(-27.9, 4.7, 6.8, 8.2), (-29.4, 5.2, 6.4, 8.1), (-30.8, 5.45, 6.1, 8.12), (-32.0, 5.5, 6.5, 8.5), (-32.8, 5.45, 7.7, 9.0), (-33.2, 5.4, 8.75, 9.25)]], 'paint', 2, endcrease=.9)
+    pane(cab, 'top', [(-25.3, -3.4), (-25.3, 3.4), (-27.5, 3.1), (-27.5, -3.1)], 'black', .25, 'black', .05, .05)
+    for i in range(8): seam(cab, 'top', [(-25.55-i*.24, -3.0), (-25.55-i*.24, 3.0)], .05, 'dark', .1)
+    D = [(-27.5, 8.35), (-29.2, 7.98), (-30.4, 8.03), (-31.5, 8.35), (-32.5, 8.85), (-33.1, 9.22), (-33.22, 9.16), (-32.85, 8.85), (-32.4, 8.2), (-32.25, 7.5), (-32.45, 6.8), (-32.8, 6.1), (-31.4, 5.8), (-28.5, 6.6)]
+    loft('duck', [[Vector((-30.4+(x+30.4)*k+.9*(abs(y)/5.6)**2.4, y, 7.4+(z-7.4)*k)) for x, z in D] for y, k in ((-5.5, .93), (-5.36, .99), (-5.0, 1), (-4, 1), (-2, 1), (0, 1), (2, 1), (4, 1), (5.0, 1), (5.36, .99), (5.5, .93))], 'paint', 1)
     def side(s):
         f = 'left' if s > 0 else 'right'
-        pane(cab, f, [(-7.2, 9.15, .25), (-15.4, 9.2, .3), (-15.6, 12.1, .5), (-11.2, 12.1, .9)]); tube('vent', [onto(cab, f, -9.1, 9.2, .08), onto(cab, f, -9.75, 11.25, .08)], .1, 'chrome', 6)
-        pane(cab, f, [(-16.4, 9.2, .3), (-22.9, 9.45, .7), (-21.6, 10.7, 1.4), (-19.2, 11.8, 1.2), (-16.6, 12.12, .4)])
-        lampset((6.2, s*5.75, 6.15), 1.02, .3, 2.4)
+        pane(cab, f, [(-7.0, 8.9, .2), (-15.6, 8.95, .3), (-15.8, 12.1, .5), (-11.0, 12.1, .9)]); tube('vent', [onto(cab, f, -9.0, 8.95, .08), onto(cab, f, -9.75, 11.35, .08)], .1, 'chrome', 6)
+        pane(cab, f, [(-16.45, 8.95, .3), (-23.0, 9.25, .8), (-22.0, 10.6, 1.4), (-19.5, 11.75, 1.2), (-16.65, 12.12, .4)])
+        p = onto(body, 'front', s*5.72, 6.35); lampset((p.x-.02, s*5.72, 6.4), 1.1, .42, 2.4)
         pane(body, 'front', [(s*5.1, 4.72), (s*7.15, 4.72), (s*7.1, 5.3), (s*5.2, 5.45)], 'amber', .15, 'chrome', .06); pane(body, 'front', [(s*3.5, 4.72), (s*4.95, 4.72), (s*5.0, 5.42), (s*3.7, 5.35)], 'black', .1, None)
         pane(body, 'rear', [(s*3.6, 4.95), (s*5.7, 4.95), (s*5.7, 5.9), (s*3.75, 5.95)], 'tail', .15, 'chrome', .06); pane(body, 'rear', [(s*5.75, 4.95), (s*7.2, 4.95), (s*7.1, 5.75), (s*5.75, 5.9)], 'amber', .15, 'chrome', .06)
         seam(body, f, [(-5.6, 8.3), (-5.75, 6.5), (-5.6, 2.6)]); seam(body, f, [(-15.6, 8.5), (-15.7, 6), (-15.3, 2.6)]); seam(body, f, [(-5.6, 2.6), (-15.3, 2.6)])
@@ -679,12 +742,12 @@ def p911():
         decal(body, 'door', (-10.6, s*8, 5.75), (-s, 0, 0), (0, 0, 1), 3.5, 3.5, 'decal:roundel', round_=True)
         lip(body, 0, 3.2, 3.58, s, -8, 188); lip(body, -22.7, 3.2, 3.63, s, -8, 188)
         m = onto(body, f, -6.6, 8.2); tube('mstem', [m, m+Vector((0, s*.6, .75))], .11, 'chrome', 6); lathe('mir', [(0, .35), (.55, .28), (.82, 0), (.72, -.08), (0, -.08)], tuple(m+Vector((.1, s*.75, 1.15))), 'chrome', 20, 'X')
-        tube('wiper', [onto(cab, 'front', s*2.2-1.6, 9.0, .1), onto(cab, 'front', s*2.2+1.7, 9.6, .16)], .06, 'black', 5); box('over', (-34.0, s*3.0, 4.35), (.5, .6, 1.7), 'black', .15)
+        tube('wiper', [onto(cab, 'front', s*2.2-1.6, 9.0, .1), onto(cab, 'front', s*2.2+1.7, 9.6, .16)], .06, 'black', 5); box('over', (-33.75, s*3.0, 4.3), (.9, .75, 2.0), 'paint', .25); box('overt', (-34.05, s*3.55, 4.05), (.5, .5, .6), 'tail', .1)
     sym(side)
-    F, B = [(4.0, 7.75), (5.6, 7.15), (7.0, 5.6), (7.95, 3), (8.2, 0)], [(-26.7, 7.95), (-29.4, 7.45), (-31.8, 6.3), (-33.3, 3.6), (-33.7, 0)]
-    wrap('bump', F, [(-.7, 4.7), (-.05, 4.68), (.12, 4.4), (.12, 3.7), (-.05, 3.2), (-.35, 2.9), (-1.2, 2.9)], 'paint'); wrap('strip', F, [(.05, 4.5), (.26, 4.45), (.26, 4.1), (.05, 4.05)], 'black'); wrap('spoil', F, [(-.9, 3.0), (-.3, 2.95), (.05, 2.1), (.1, 1.85), (-.9, 1.85)], 'paint')
+    F, B = [(4.0, 7.95), (5.6, 7.5), (7.05, 5.9), (7.95, 3), (8.2, 0)], [(-26.7, 7.95), (-29.6, 7.6), (-32.0, 6.5), (-33.5, 3.9), (-33.85, 0)]
+    wrap('bump', F, [(-.7, 4.7), (-.05, 4.68), (.12, 4.4), (.1, 3.7), (-.02, 3.1), (-.14, 2.6), (-.1, 2.1), (-1.0, 2.05)], 'paint'); wrap('strip', F, [(.05, 4.5), (.26, 4.45), (.26, 4.1), (.05, 4.05)], 'black');
     wrap('bumpr', B, [(-.7, 4.85), (0, 4.8), (.12, 4.5), (.1, 3.7), (-.1, 3.2), (-1.0, 3.0)], 'paint'); wrap('stripr', B, [(.05, 4.65), (.28, 4.6), (.28, 4.2), (.05, 4.15)], 'black')
-    box('platef', (8.35, 0, 3.75), (.1, 3.8, .85), 'black', .03); box('plater', (-33.85, 0, 5.45), (.12, 4.0, .95), 'black', .03)
+    box('platef', (8.35, 0, 3.75), (.1, 3.8, .85), 'black', .03); box('plater', (-34.0, 0, 4.55), (.12, 4.4, 1.05), 'black', .03)
     decal(body, 'hood', (2.6, 0, 8), (0, 1, 0), (-1, 0, 0), 3.8, 3.8, 'decal:roundel', round_=True); lathe('badge', [(0, .1), (.32, .08), (.4, 0)], tuple(onto(body, 'top', 6.4, 0)), 'chrome', 16, 'Z')
     pane(body, 'top', [(-3.4, -2.2), (-3.4, 2.2), (-3.75, 2.2), (-3.75, -2.2)], 'black', .1, None)
     tube('exh', [(-31, 4.2, 2.7), (-34.3, 4.2, 2.6)], .4, 'chrome', 12); lathe('tip', [(0, 0), (.3, 0)], (-34.33, 4.2, 2.6), 'black', 12, 'X')
@@ -764,9 +827,9 @@ def gt40():
         f = 'left' if s > 0 else 'right'
         pane(cab, f, [(-8.4, 7.35, .3), (-14.6, 7.4, .3), (-15.0, 9.35, .5), (-11.9, 9.4, .7)], rim='black'); tube('vent', [onto(cab, f, -12.1, 7.4, .08), onto(cab, f, -12.3, 9.35, .08)], .06, 'black', 6)
         # Světla pod krytem, vývody chladiče, nasávání v bocích
-        pane(body, 'top', [(6.5, s*4.75, .4), (6.0, s*7.0, .6), (3.6, s*7.35, .5), (3.3, s*5.5, .5)], 'visor', .5, 'chrome', .07)
-        for x, y, r in ((4.75, 6.4, .72), (5.0, 5.35, .42)): p = onto(body, 'top', x, s*y, .12); q = Vector((.55, 0, .83)); o = lathe('lamp', [(0, .1), (r*.7, .08), (r, 0)], (0, 0, 0), 'lamp', 22, 'Z'); o.data.transform(Matrix.Translation(p) @ q.to_track_quat('Z', 'Y').to_matrix().to_4x4())
-        pane(body, 'top', [(1.7, s*1.0), (1.7, s*3.9), (-1.0, s*4.2), (-1.0, s*1.0)], 'black', .3, 'paint', .14)
+        pane(body, 'top', [(6.7, s*4.5, .5), (5.5, s*6.7, .7), (3.4, s*7.35, .9), (2.4, s*6.7, .7), (3.6, s*5.0, .9)], 'visor', .5, 'chrome', .07)
+        for x, y, r in ((4.3, 6.3, .74), (5.5, 5.4, .5)): p = onto(body, 'top', x, s*y, .26); q = Vector((.55, 0, .83)); o = lathe('lamp', [(0, .1), (r*.7, .08), (r, 0)], (0, 0, 0), 'lamp', 22, 'Z'); o.data.transform(Matrix.Translation(p) @ q.to_track_quat('Z', 'Y').to_matrix().to_4x4())
+        pane(body, 'top', [(2.3, s*3.0, .2), (1.9, s*4.1, .3), (-1.1, s*4.4, .3), (-1.1, s*1.2, .3)], 'black', .3, 'paint', .12)
         pane(body, f, [(-16.9, 7.0, .3), (-16.6, 5.85, .3), (-18.8, 6.0, .4), (-19.4, 7.35, .5)], 'black', .3, 'paint', .13); pane(body, f, [(-16.3, 4.4, .3), (-16.0, 2.6, .3), (-18.3, 2.6, .5), (-18.7, 4.4, .5)], 'black', .3, 'paint', .13)
         pane(body, 'front', [(s*4.6, 2.05), (s*6.3, 2.05), (s*6.2, 2.95), (s*4.6, 3.15)], 'black', .3, 'paint', .08); q = onto(body, 'front', s*5.4, 2.55, .1); ball('fog', tuple(q), (.12, .42, .42), 'lamp', 16)
         pane(body, f, [(-4.0, 1.95), (-19.6, 1.95), (-19.6, 2.55), (-4.0, 2.55)], 'accent', .05, None)
@@ -778,7 +841,7 @@ def gt40():
         for y, r in ((6.3, .52), (5.1, .42)): lathe('tl', [(0, .2), (r*.7, .16), (r, 0)], (-32.35, s*y, 6.5), 'tail', 18, 'X', flip=-1); lathe('tlr', [(r, 0), (r+.12, .1), (r+.16, 0)], (-32.35, s*y, 6.5), 'chrome', 18, 'X', flip=-1)
         tube('exh', [(-30, s*.9, 4.3), (-33.6, s*.9, 4.3)], .42, 'chrome', 14); lathe('tip', [(0, 0), (.32, 0)], (-33.63, s*.9, 4.3), 'black', 12, 'X')
     sym(side)
-    pane(body, 'front', [(-3.9, 1.95), (3.9, 1.95), (3.7, 3.2), (-3.7, 3.2)], 'black', .25, 'black', .07)
+    plaque(body, [(-3.9, 1.95), (3.9, 1.95), (3.7, 3.2), (-3.7, 3.2)], lambda y, z: -2.7*(abs(y)/8.9)**2.3, 'black', 'black', .07, .25, .05)
     box('tailp', (-32.4, 0, 5.55), (.2, 8.2, 2.3), 'black', .08); box('plater', (-32.6, 0, 6.2), (.08, 3.2, .8), 'white', .02)
     decal(body, 'hood', (4.6, 0, 6), (0, 1, 0), (-1, 0, 0), 3.4, 3.4, 'decal:roundel', .1, round_=True)
     wheel('wf', 3.1, 2.2, 'mesh'); wheel('wr', 3.35, 3.0, 'mesh')
@@ -802,7 +865,7 @@ def p917():
     stripes(body, *ST); arches(body, ((0, 3.0, 3.3), (-23, 3.3, 3.65)), 6.3)
     wd = pchip([(5.4, 6.2), (6.2, 5.9), (7.4, 5.1), (8.6, 4.1), (9.4, 3.5)]); taper = pchip([(-25, .5), (-20, .68), (-15, .88), (-11.5, 1), (0, 1)])
     cab = cabin('cabin', [(-.9, 5.5), (-1.7, 6.1), (-3.6, 7.3), (-5.5, 8.35), (-7.2, 9.0), (-8.8, 9.35), (-10.5, 9.4), (-12.5, 9.15), (-15, 8.6), (-18, 7.85), (-21, 7.1), (-24, 6.3), (-25, 6.0)], lambda z, x: float(wd(z)[0]*taper(x)[0]), 5.4, .4, .8, paint, front=2.1, rear=.5, half_w=5.8); stripes(cab, *ST)
-    pane(cab, 'front', [(-4.5, 6.5), (4.5, 6.5), (3.0, 8.9), (-3.0, 8.9)], r=.8, rim='black')
+    pane(cab, 'front', [(-5.35, 6.35), (5.35, 6.35), (3.35, 9.0), (-3.35, 9.0)], r=.9, rim='black')
     # Otevřený motor s ventilátorem
     pane(cab, 'top', [(-14.6, -2.4), (-14.6, 2.4), (-21.2, 2.1), (-21.2, -2.1)], 'black', .6, 'black', .1); p = onto(cab, 'top', -17.6, 0, .1)
     o = lathe('fanr', [(1.55, 0), (1.6, .35), (1.4, .35), (1.36, 0)], (0, 0, 0), 'metal', 32, 'Z'); k = lathe('fanh', [(0, .4), (.4, .36), (.5, 0)], (0, 0, 0), 'metal', 18, 'Z'); Q = Matrix.Translation(p) @ Matrix.Rotation(-.24, 4, 'Y')
@@ -811,10 +874,10 @@ def p917():
     def side(s):
         f = 'left' if s > 0 else 'right'
         pane(cab, f, [(-5.6, 6.6, .3), (-10.4, 6.6, .4), (-10.7, 8.45, .5), (-8.6, 8.45, .7)], rim='black'); pane(cab, f, [(-11.4, 6.7, .3), (-14.3, 6.8, .5), (-13.2, 8.1, .5), (-11.6, 8.4, .3)], rim='black')
-        pane(body, 'top', [(6.9, s*5.7, .5), (6.2, s*8.1, .7), (3.2, s*8.5, .7), (2.9, s*6.3, .7)], 'visor', .6, 'black', .07)
-        for x, y, r in ((4.0, 7.35, .85), (5.7, 6.85, .72)): p = onto(body, 'top', x, s*y, .12); q = Vector((.6, 0, .8)); o = lathe('lamp', [(0, .1), (r*.7, .08), (r, 0)], (0, 0, 0), 'lamp', 24, 'Z'); o.data.transform(Matrix.Translation(p) @ q.to_track_quat('Z', 'Y').to_matrix().to_4x4())
+        pane(body, 'top', [(6.9, s*5.5, .6), (5.8, s*7.6, .8), (4.0, s*8.4, 1.2), (1.8, s*8.25, 1.0), (1.8, s*6.9, .9), (4.0, s*5.7, 1.2)], 'visor', .6, 'black', .07)
+        for x, y, r in ((3.3, 7.5, .85), (5.3, 6.65, .78)): p = onto(body, 'top', x, s*y, .26); q = Vector((.6, 0, .8)); o = lathe('lamp', [(0, .1), (r*.7, .08), (r, 0)], (0, 0, 0), 'lamp', 24, 'Z'); o.data.transform(Matrix.Translation(p) @ q.to_track_quat('Z', 'Y').to_matrix().to_4x4())
         pane(body, 'front', [(s*4.6, 1.5), (s*6.2, 1.5), (s*6.1, 2.2), (s*4.6, 2.4)], 'black', .2, None); pane(body, 'top', [(2.6, s*1.75), (2.6, s*4.0), (1.4, s*4.1), (1.4, s*1.75)], 'black', .2, 'paint', .1)
-        for i in range(5): seam(body, 'top', [(1.0-i*.5, s*6.4), (1.0-i*.5, s*8.2)], .1, 'black', .02)
+        for i in range(5): seam(body, 'top', [(.6-i*.45, s*6.4), (.6-i*.45, s*8.2)], .1, 'black', .02)
         pane(body, f, [(-3.8, 1.5), (-18.8, 1.5), (-18.8, 2.5), (-3.8, 2.3)], 'accent', .05, None); pane(body, f, [(-16.9, 3.2), (-16.5, 2.5), (-19.0, 2.55), (-19.0, 3.7)], 'black', .3, None, off=.09)
         seam(body, f, [(-4.8, 5.8), (-5.0, 4.0), (-4.8, 2.6)]); seam(body, f, [(-11.0, 5.8), (-11.1, 4.0), (-10.9, 2.6)]); seam(body, f, [(-4.8, 2.6), (-10.9, 2.6)]); seam(cab, f, [(-10.95, 6.2), (-11.1, 8.8)]); seam(body, f, [(-13.5, 6.0), (-13.6, 1.6)]); seam(body, 'top', [(2.2, s*9.2), (2.4, s*5), (2.5, 0)])
         decal(body, 'door', (-8.0, s*9.4, 4.0), (-s, 0, 0), (0, 0, 1), 2.7, 2.7, 'decal:roundel', round_=True)
@@ -955,6 +1018,391 @@ def t312():
     wheel('wf', 2.6, 2.6, 'step'); wheel('wr', 3.35, 4.2, 'step')
     return dict(scale=1.25, wheels=[['wf', 0, 7.35, 2.6], ['wf', 0, -7.35, 2.6], ['wr', -25.6, 7.6, 3.35], ['wr', -25.6, -7.6, 3.35]])
 
+# ---------- společné pro novější přírůstky: tvary odměřené z bočních fotek ----------
+def flare(o, x, z, r, R, s, out, a0, a1, mat='paint', n=34, k=.55, band=None):
+    """Rozšířený lem blatníku: u kola vystouplý na šířku out, na poloměru R splyne s karoserií."""
+    f = 'left' if s > 0 else 'right'
+    def fn(a, b):
+        t = math.radians(a0+(a1-a0)*a); c, q = math.cos(t), math.sin(t); e = onto(o, f, x+R*c, z+R*q); e = abs(e.y)
+        rows = [(r, out-1.6), (r, out-.12), (r+.12, out), (r+(R-r)*k, out*.72+e*.28), (r+(R-r)*.86, out*.2+e*.8), (R, e-.04)]; i = min(4, int(b*5+1e-6)); w = b*5-i
+        p = [rows[i][m]*(1-w)+rows[i+1][m]*w for m in (0, 1)]; return (x+p[0]*c, s*p[1], z+p[0]*q)
+    if band: sheet('flareb', n, 3, lambda a, b: tuple(p+q for p, q in zip(fn(a, .22+b*.36), (0, s*.06, .02))), band, .08)
+    return sheet('flare', n, 5, fn, mat, .1)
+def facets(name, R, mat):
+    """Hranatý díl: každý podélný pruh je samostatný, takže hrany zůstanou ostré."""
+    c = sum((v for r in R for v in r), Vector())/sum(map(len, R))
+    for j in range(len(R[0])-1):
+        o = add(name, [r[k] for r in R for k in (j, j+1)], [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(len(R)-1)], mat[j] if isinstance(mat, list) else mat); bpy.context.view_layer.update()
+        if sum(g.normal.dot(g.center-c) for g in o.data.polygons) < 0: o.data.flip_normals()
+def inside(P, a, b):
+    k = False
+    for i in range(len(P)):
+        (x0, y0), (x1, y1) = P[i-1], P[i]
+        if (y0 > b) != (y1 > b) and a < (x1-x0)*(b-y0)/(y1-y0)+x0: k = not k
+    return k
+def edges(P): return [((a[0], 0, a[1]), Vector((b[1]-a[1], 0, a[0]-b[0])).normalized()) for a, b in zip(P, P[1:])]
+def disc(o, face, a, b, r, mat, rim='chrome', h=.16, seg=24):
+    """Kulaté světlo nebo víčko položené na karoserii."""
+    p = onto(o, face, a, b, .02); q = -FACES[face][1]; M = Matrix.Translation(p) @ q.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    for nm, pr, m in (('disc', [(0, h), (r*.7, h*.85), (r*.97, h*.35), (r, -.3)], mat), ('discr', [(r*.96, -.3), (r*.98, h*.7), (r*1.1, h*.75), (r*1.16, -.3)], rim)):
+        if m: e = lathe(nm, pr, (0, 0, 0), m, seg, 'Z'); e.data.transform(M)
+
+# ---------- Lamborghini Countach LP5000 S ----------
+def countach():
+    bend = lambda x, y: x - .26*max(0, abs(y)-3)*sm(x/7)
+    Q = (8.3, 7.6, 1.5, -1.8, -15, -20, -27, -32.2); L = lambda *P: [(x, *p) for x, p in zip(Q, P)]
+    body = slab('body', [
+        L((0, 3.95), (0, 4.35), (0, 6.25), (0, 7.25), (0, 7.8), (0, 8.5), (0, 8.5), (0, 8.0)), L((4.2, 3.95), (4.1, 4.35), (3.3, 6.25), (2.8, 7.25), (4.8, 7.8), (4.8, 8.5), (4.8, 8.5), (4.6, 8.0)),
+        L((6.6, 3.9), (6.8, 4.4), (7.0, 6.7), (7.1, 7.45), (7.25, 8.1), (7.2, 8.6), (7.0, 8.55), (6.6, 8.05)), L((7.2, 3.8), (7.4, 4.1), (7.75, 6.1), (7.85, 6.9), (8.0, 7.6), (8.05, 8.1), (7.9, 8.0), (7.2, 7.45)),
+        L((7.45, 3.6), (7.75, 3.7), (8.4, 4.9), (8.55, 5.2), (8.75, 5.4), (8.9, 5.7), (8.8, 6.2), (7.7, 6.8)), L((7.4, 3.4), (7.65, 3.45), (8.2, 3.6), (8.3, 3.6), (8.5, 3.6), (8.6, 3.8), (8.6, 4.6), (7.55, 6.3)),
+        L((6.9, 3.2), (7.1, 2.9), (7.8, 2.1), (7.9, 2.05), (8.0, 2.0), (8.05, 2.1), (7.9, 3.6), (6.9, 5.9)), L((4, 3.15), (4, 2.8), (5, 2.0), (5, 1.95), (5, 1.9), (5, 2.0), (5, 3.4), (4.5, 5.8)), L((0, 3.15), (0, 2.8), (0, 2.0), (0, 1.95), (0, 1.9), (0, 2.0), (0, 3.4), (0, 5.8))], bend=bend)
+    arches(body, ((0, 2.95, 3.3), (-24.5, 3.2, 3.6)), 5.4)
+    cab = slab('cabin', [[(-1.4, 0, 7.2), (-10, 0, 10.62), (-15.5, 0, 10.7), (-31, 0, 8.35)], [(-1.4, 6.9, 7.2), (-10, 4.75, 10.55), (-15.5, 4.7, 10.6), (-31, 3.5, 8.3)], [(-1.4, 6.95, 7.0), (-10, 7.25, 7.0), (-15.5, 7.1, 7.0), (-20, 5.9, 7.2), (-31, 4.2, 7.5)], [(-1.4, 0, 6.9), (-31, 0, 7.4)]], bend=lambda x, y: x - .9*(y/7)**2*sm((x+14)/6))
+    pane(cab, 'front', [(-6.2, 7.75), (6.2, 7.75), (4.6, 10.3), (-4.6, 10.3)], r=.12, rim='black')
+    pane(cab, 'top', [(-17.4, -2.7), (-17.4, 2.7), (-19.6, 2.5), (-19.6, -2.5)], 'black', .3, 'paint', .1)
+    for i in range(5): pane(cab, 'top', [(-21.2-i*1.35, -2.6), (-21.2-i*1.35, 2.6), (-21.9-i*1.35, 2.6), (-21.9-i*1.35, -2.6)], 'black', .1, None)
+    def side(s):
+        f = 'left' if s > 0 else 'right'
+        pane(cab, f, [(-4.9, 7.85, .1), (-14.0, 8.2, .12), (-14.6, 10.1, .12), (-10.1, 10.1, .12)], rim='black', rr=.08, off=.1); pane(cab, f, [(-15.0, 8.25, .2), (-18.4, 8.4, .2), (-18.4, 9.35, .2), (-15.7, 10.0, .3)], rim='black', rr=.08)
+        # Hranaté lapače vzduchu za okny
+        R = []
+        for x, zt, w in [(-18.3, 9.9, 7.35), (-19.2, 10.15, 7.5), (-22.6, 9.85, 7.4), (-24.2, 9.0, 7.0), (-25.0, 8.5, 6.8)]: R.append([Vector((x+(.5 if q > 8.8 and x > -19 else 0), s*y, q)) for y, q in [(4.4, zt), (w-1.0, zt), (w-.65, zt-.2), (w, 8.1), (4.4, 8.1)]])
+        facets('scoop', R, 'paint'); add('scoopm', [Vector((p.x+.02, p.y, p.z)) for p in R[0]], [(0, 1, 2, 3, 4)], 'black').data.flip_normals() if s > 0 else add('scoopm', [Vector((p.x+.02, p.y, p.z)) for p in R[0]], [(0, 1, 2, 3, 4)], 'black')
+        for i in range(5): q = .15+i*.17; tube('scoopl', [R[0][2].lerp(R[0][3], q)+Vector((.1, 0, 0)), Vector((R[0][2].lerp(R[0][3], q).x+.1, s*4.6, R[0][2].lerp(R[0][3], q).z))], .07, 'dark', 5)
+        pane(body, f, [(-10.9, 6.62, .1), (-14.4, 7.25, .3), (-16.3, 7.45, .25), (-16.3, 5.65, .25), (-14.9, 5.65, .3), (-12.6, 6.35, .5)], 'black', .2, 'paint', .06)
+        pane(body, 'top', [(-26.0, s*5.0), (-26.0, s*7.0), (-30.0, s*6.7), (-30.0, s*5.0)], 'black', .15, 'paint', .07)
+        for i in range(6): seam(body, 'top', [(-26.5-i*.6, s*5.1), (-26.5-i*.6, s*6.75)], .07, 'dark', .12)
+        flare(body, 0, 2.95, 3.3, 4.3, s, 9.1, -14, 194, k=.7); parts[-1]['sharp'] = 14; flare(body, -24.5, 3.2, 3.6, 4.75, s, 9.75, -12, 184, k=.7); parts[-1]['sharp'] = 14
+        # Světla v kapotě, výklopné kryty, předek
+        pane(body, 'top', [(6.9, s*4.35), (6.6, s*6.7), (5.0, s*6.75), (5.2, s*4.25)], 'lamp', .12, 'black', .06); pane(body, 'top', [(6.5, s*4.7), (6.4, s*6.2), (5.75, s*6.2), (5.85, s*4.7)], 'amber', .1, None, off=.1)
+        seam(body, 'top', [(4.6, s*4.1), (4.4, s*6.8), (2.7, s*6.85), (2.9, s*3.9), (4.6, s*4.1)]); seam(body, 'top', [(7.9, s*4.15), (-1.0, s*2.85)])
+        seam(body, f, [(-2.0, 7.0), (-4.9, 3.75)]); seam(body, f, [(-4.9, 3.75), (-18.6, 3.75)]); seam(body, f, [(-11.4, 3.75), (-14.0, 7.6)]); seam(cab, f, [(-14.15, 7.7), (-15.2, 10.2)], .06, 'paint', .05)
+        m = onto(body, f, -3.4, 7.2); tube('mstem', [m, m+Vector((0, s*.55, .55))], .14, 'black', 6); ball('mir', tuple(m+Vector((.1, s*.75, .95))), (.85, .55, .5), 'black', 16)
+        # Koncová světla do šestiúhelníku, čtyři výfuky
+        pane(body, 'rear', [(s*3.5, 7.8), (s*6.5, 7.85), (s*7.25, 7.15), (s*6.4, 6.1), (s*3.5, 6.1)], 'black', .15, 'paint', .06); pane(body, 'rear', [(s*3.75, 7.6), (s*5.2, 7.6), (s*5.2, 6.35), (s*3.75, 6.35)], 'tail', .1, None, off=.1); pane(body, 'rear', [(s*5.35, 7.6), (s*6.35, 7.6), (s*6.9, 7.1), (s*6.25, 6.35), (s*5.35, 6.35)], 'amber', .1, None, off=.1)
+        for y in (1.3, 2.3): tube('exh', [(-28, s*y, 4.2), (-32.6, s*y, 4.6)], .36, 'chrome', 12); lathe('tip', [(0, 0), (.27, 0)], (-32.63, s*y, 4.6), 'black', 12, 'X')
+        decal(body, 'door', (-8.6, s*8.6, 5.55), (-s, 0, 0), (0, 0, 1), 3.0, 3.0, 'decal:roundel', round_=True)
+        tube('wiper', [onto(cab, 'front', s*.5+.4, 7.85, .1), onto(cab, 'front', s*.5+3.2, 8.4, .1)], .06, 'black', 5) if s > 0 else None
+        plate('post', [(-27.6, 8.4), (-29.8, 8.2), (-32.6, 10.9), (-30.0, 10.9)], .3, 'paint', .06, 'Y', s*4.6); plate('wend', [(-29.4, 10.7), (-33.2, 11.0), (-33.8, 11.6), (-31.0, 11.5)], .3, 'paint', .06, 'Y', s*8.7)
+    sym(side)
+    sheet('wing', 26, 6, lambda a, b: (-29.6-b*3.6-.5*abs(a*2-1)**2, (a*2-1)*8.7, 10.85+b*.45+.16*math.sin(b*3.14)), 'paint', .34)
+    F = [(4.0, 7.75), (6.95, 7.3), (7.6, 5.4), (8.2, 3), (8.25, 0)]; wrap('spoil', F, [(-1.0, 3.2), (-.25, 3.15), (.05, 2.5), (.2, 1.95), (-1.0, 1.95)], 'paint'); wrap('bumper', F, [(-.6, 4.0), (.12, 3.95), (.24, 3.6), (.2, 3.1), (-.6, 3.05)], 'paint'); wrap('slot', F, [(-.8, 3.1), (.05, 3.1), (.05, 2.6), (-.8, 2.6)], 'black')
+    path = smooth_path([(x, y, 0) for x, y in F]+[(x, -y, 0) for x, y in F[-2::-1]], 14); at = lambda y, o: min(path, key=lambda p: abs(p.y-y)).x+o
+    for s in (1, -1):
+        for i in range(4): tube('louv', [(at(s*y, .32), s*y, 3.25+i*.17) for y in (4.6, 5.2, 5.8, 6.4)], .06, 'black', 5)
+        box('fog', (at(s*3.3, .26), s*3.3, 3.52), (.3, 1.5, .55), 'lamp', .05, (0, 0, -s*.1))
+    pane(body, 'rear', [(-3.3, 7.75), (3.3, 7.75), (3.3, 6.2), (-3.3, 6.2)], 'paint', .1, 'black', .06); box('plater', (-31.9, 0, 5.75), (.12, 3.6, .9), 'white', .03); box('under', (-29.5, 0, 4.7), (4.4, 9.5, 1.4), 'black', .3)
+    decal(body, 'hood', (2.6, 0, 7), (0, 1, 0), (-1, 0, 0), 3.4, 3.4, 'decal:roundel', round_=True); decal(body, 'tailn', (-32.4, 0, 7.0), (0, -1, 0), (0, 0, 1), 3.4, .85, 'decal:name', .14, 10, 3)
+    wheel('wf', 2.95, 2.3, 'holes'); wheel('wr', 3.2, 3.4, 'holes')
+    return dict(scale=1.25, wheels=[['wf', 0, 7.85, 2.95], ['wf', 0, -7.85, 2.95], ['wr', -24.5, 7.95, 3.2], ['wr', -24.5, -7.95, 3.2]])
+
+# ---------- Bugatti Veyron 16.4 ----------
+def veyron():
+    X = lambda x: x*1.34 if x > 0 else x if x > -21 else -21+(max(x, -30)+21)*1.38+min(0, x+30)*.8  # převisy podle skutečné délky 446 cm
+    long = lambda L: [(X(p[0]), *p[1:]) for p in L]
+    bend = lambda x, y: x - 3.0*(abs(y)/9.5)**2.5*sm((x-1)/8) + 1.1*(abs(y)/9.5)**2.5*sm((-30-x)/5)
+    # Modrý bok končí typickým obloukem za dveřmi, střed kapoty, střecha a záď jsou tmavé
+    C = [(-14.5, 2.95), (-17, 3.45), (-18.6, 4.05), (-20, 4.95), (-21.1, 6.0), (-21.35, 6.7), (-20.8, 7.35), (-19.4, 7.8), (-16.5, 8.2)]; P = [(9, 5.15), (3.4, 5.15), (3.4, 2.95)] + C + [(-16.5, 11), (9, 11)]
+    col = lambda c: 'paint' if inside(P, c.x, c.z) and abs(c.y) > min(4.55-.33*c.x, 6.3) else 'accent'
+    body = hull('body', [long(l) for l in [
+        [(7.2, 0, 5.75), (6.7, 0, 6.2), (5, 0, 6.75), (2, 0, 7.3), (-1, 0, 7.8), (-4, 0, 8.4), (-8, 0, 8.5), (-25, 0, 8.8), (-28, 0, 8.45), (-30, 0, 7.95), (-31.3, 0, 7.3), (-31.8, 0, 6.5)],
+        [(7.2, 2.6, 5.15), (6.7, 2.7, 5.65), (5, 2.8, 6.25), (2, 3.0, 7.05), (-1, 3.2, 7.75), (-4, 3.3, 8.35), (-25, 3.5, 8.8), (-28, 3.4, 8.45), (-30, 3.3, 7.95), (-31.3, 3.2, 7.3), (-31.8, 3.1, 6.5)],
+        [(7.2, 4.8, 5.05), (6.7, 5.0, 5.55), (5, 5.2, 6.3), (2, 5.5, 7.25), (-1, 5.7, 7.85), (-4, 5.9, 8.25), (-8, 6.1, 8.35), (-25, 6.3, 8.85), (-28, 6.1, 8.35), (-30, 5.9, 7.8), (-31.3, 5.7, 7.2), (-31.8, 5.5, 6.4)],
+        [(7.2, 6.6, 4.85), (6.7, 6.9, 5.45), (5, 7.2, 6.7), (3, 7.4, 7.65), (1, 7.5, 8.15), (-1, 7.5, 8.3), (-4, 7.55, 8.25), (-8, 7.6, 8.2), (-16, 7.65, 8.15), (-21, 7.8, 8.4), (-25, 7.9, 8.6), (-28, 7.7, 8.4), (-30, 7.3, 7.85), (-31.3, 6.9, 7.1), (-31.8, 6.6, 6.3)],
+        [(7.2, 7.6, 4.5), (6.7, 8.0, 5.0), (5, 8.4, 5.9), (3, 8.8, 6.75), (1, 9.0, 7.2), (-1, 9.0, 7.25), (-4, 8.9, 7.1), (-10, 8.8, 7.0), (-16, 8.9, 7.1), (-21, 9.3, 7.35), (-25, 9.6, 7.5), (-28, 9.5, 7.4), (-30, 9.2, 7.0), (-31.3, 8.7, 6.4), (-31.8, 8.3, 5.9)],
+        [(7.2, 8.1, 3.8), (5, 9.1, 4.6), (2, 9.7, 5.3), (0, 9.85, 5.5), (-4, 9.6, 5.4), (-10, 9.35, 5.2), (-16, 9.5, 5.3), (-21, 9.85, 5.6), (-26, 10.05, 5.8), (-29, 9.9, 5.6), (-31.3, 9.2, 5.2), (-31.8, 8.8, 5.0)],
+        [(7.2, 8.1, 2.9), (5, 9.1, 3.2), (0, 9.7, 3.5), (-4, 9.45, 3.4), (-16, 9.35, 3.4), (-26, 9.95, 3.9), (-29, 9.85, 3.8), (-31.3, 9.1, 3.7), (-31.8, 8.7, 3.8)],
+        [(7.2, 7.6, 1.8), (5, 8.7, 1.45), (0, 9.2, 1.3), (-16, 9.1, 1.3), (-26, 9.4, 1.7), (-29.5, 9.2, 2.2), (-31.3, 8.5, 2.9), (-31.8, 8.1, 3.2)],
+        [(7.2, 4, 1.6), (0, 5, 1.2), (-16, 5, 1.2), (-26, 5, 1.6), (-29.5, 4.8, 2.1), (-31.8, 4, 3.0)], [(7.2, 0, 1.6), (0, 0, 1.2), (-16, 0, 1.2), (-26, 0, 1.6), (-29.5, 0, 2.1), (-31.8, 0, 3.0)]]], X(7.2), X(-31.8), col, bend=bend, nx=88)
+    stripes(body, ((0, 0, 5.15), (0, 0, 1)), ((0, 0, 2.95), (0, 0, 1)), ((-16.5, 0, 0), (1, 0, 0)), *[(a, b, -22.5) for a, b in edges(C)], *[((0, q*4.55, 0), Vector((.33, q, 0)).normalized()) for q in (1, -1)])
+    arches(body, ((0, 3.3, 3.55), (-27.1, 3.4, 3.65)), 6.4)
+    wd = pchip([(7.5, 7.4), (8.4, 7.2), (9.5, 6.55), (10.8, 5.5), (11.6, 4.8)]); taper = pchip(long([(-30.5, .55), (-26, .7), (-21, .9), (-16, 1), (0, 1)]))
+    cab = cabin('cabin', long([(-2.4, 7.6), (-3.4, 8.3), (-5.3, 9.35), (-7.3, 10.3), (-9, 10.95), (-11, 11.4), (-13.5, 11.62), (-16.5, 11.45), (-18.5, 10.85), (-21, 10.15), (-24, 9.4), (-27, 8.7), (-29.5, 8.1), (-30.5, 7.8)]), lambda z, x: float(wd(z)[0]*taper(x)[0]), 7.4, .4, 1.0, 'accent', front=2.4, rear=.9)
+    pane(cab, 'front', [(-5.9, 8.5), (5.9, 8.5), (4.4, 11.0), (-4.4, 11.0)], r=.8, rim='black', rr=.08)
+    pane(cab, 'top', [(-17.6, -1.35), (-17.6, 1.35), (-28.6, 1.95), (-28.6, -1.95)], 'black', .5, 'black', .08); box('engine', (-23.0, 0, 9.85), (6.8, 1.7, .7), 'metal', .2, (0, -.23, 0)); [tube('rib', [(x, -.8, 9.85+(x+23)*.234+.4), (x, .8, 9.85+(x+23)*.234+.4)], .09, 'black', 6) for x in (-25, -24, -23, -22, -21)]
+    nose = lambda y, z: -3.0*(abs(y)/9.5)**2.5
+    def side(s):
+        f = 'left' if s > 0 else 'right'
+        pane(cab, f, [(-7.3, 8.6, .2), (-16.2, 8.45, .4), (-16.7, 10.2, .7), (-12.8, 10.75, 1.2), (-9.6, 10.15, 1)], rim='accent', rr=.08)
+        # Tmavá štěrbina za modrým obloukem
+        seam(body, f, [(-14.6, 2.95), (-17, 3.45), (-18.6, 4.05), (-20, 4.95), (-21.1, 6.0), (-21.35, 6.7), (-20.8, 7.35), (-19.4, 7.8), (-16.6, 8.2)], .1, 'paint', .06, soft=4)
+        pane(body, f, [(-18.2, 3.7, .2), (-20.4, 5.05, .5), (-21.5, 6.2, .3), (-22.6, 6.1, .3), (-22.3, 5.0, .6), (-20.6, 3.8, .5)], 'black', .3, None, off=.04)
+        pane(body, f, [(-4.6, 2.6), (-9.0, 2.0), (-9.0, 1.75), (-4.6, 1.75)], 'black', .1, None)
+        disc(cab, f, -19.5, 8.95, .5, 'metal', 'chrome', .1)
+        R = []  # hliníkové lapače vzduchu na střeše
+        for x, w, z in [(-16.0, 1.3, 12.0), (-16.6, 1.45, 12.2), (-18.5, 1.55, 11.95), (-21, 1.5, 11.25), (-23.5, 1.25, 10.35), (-25.8, .85, 9.4), (-27.6, .35, 8.6)]: x = X(x); R.append([Vector((x-(.7*(1-math.sin(t)) if x > -17 else 0), s*3.05-w*math.copysign(abs(math.cos(t))**.75, math.cos(t)), z-2.3+2.3*max(0, math.sin(t))**.6)) for t in [math.pi*k/14 for k in range(15)]])
+        loft('scoop', R, 'chrome', 1, endcrease=.8); M = R[0]; c = sum(M, Vector())/len(M); plate('scoopm', [(c.y+(p.y-c.y)*.84, c.z+(p.z-c.z)*.84) for p in M], .5, 'black', 0, 'X', -16.2)
+        pane(body, 'front', [(s*3.7, 5.3, .3), (s*7.9, 5.25, .3), (s*8.1, 6.0, .4), (s*6.3, 6.45, .8)], 'black', .3, 'chrome', .07); q = [onto(body, 'front', s*y, z, .1) for y, z in ((5.1, 5.62), (6.2, 5.8), (7.35, 5.72))]
+        for p in q: ball('lamp', tuple(p), (.2, .5, .36), 'lamp', 18)
+        plaque(body, [(s*2.7, 2.0), (s*7.0, 2.15), (s*7.2, 3.6), (s*2.9, 3.85)], nose, 'black', 'accent', .1, .5, .16)
+        seam(body, f, [(-4.7, 8.1), (-4.85, 5.5), (-4.6, 2.95)]); seam(body, f, [(-16.6, 8.1), (-16.2, 6.0), (-14.6, 2.95)])
+        h = [onto(body, f, x, 7.0, .02) for x in (-14.4, -16.1)]; tube('handle', [h[0], (h[0]+h[1])/2+Vector((0, s*.14, 0)), h[1]], .2, 'chrome', 10, 4, flat=.8)
+        m = onto(cab, f, -6.6, 8.5); tube('mstem', [m, m+Vector((.1, s*.8, .35))], .15, 'accent', 8); ball('mir', tuple(m+Vector((.15, s*1.3, .6))), (.7, .75, .48), 'paint', 18)
+        for y in (6.15, 4.3): disc(body, 'rear', s*y, 6.3, .74, 'tail', 'accent', .2); disc(body, 'rear', s*y, 6.3, .42, 'chrome', None, .26)
+        pane(body, 'rear', [(s*.0, 5.35), (s*5.7, 5.35), (s*5.5, 4.3), (s*.0, 4.3)], 'black', .2, None); seam(body, 'rear', [(s*8.2, 4.15), (s*5.2, 4.0), (s*2.3, 4.0), (s*1.75, 3.3)], .08); pane(body, 'rear', [(s*6.6, 4.8), (s*8.3, 4.8), (s*8.3, 4.45), (s*6.6, 4.45)], 'tail', .1, None)
+        decal(body, 'door', (-9.6, s*9.4, 5.5), (-s, 0, 0), (0, 0, 1), 3.2, 3.2, 'decal:roundel', round_=True)
+        lip(body, 0, 3.3, 3.62, s, -14, 194, .1, 'dark'); lip(body, -27.1, 3.4, 3.72, s, -14, 194, .1, 'accent')
+    sym(side)
+    # Podkova chladiče
+    plaque(body, [(-1.3, 1.8, .4), (1.3, 1.8, .4), (1.95, 4.2, 1.4), (1.5, 6.15, 1.4), (-1.5, 6.15, 1.4), (-1.95, 4.2, 1.4)], lambda y, z: -.045*max(0, z-2.5)**1.35, 'black', 'chrome', .26, .8, .1); ball('badge', (X(7.2), 0, 5.35), (.14, .5, .26), 'tail', 16)
+    sheet('spoiler', 24, 3, lambda a, b: (X(-29.6)-b*2.5+1.2*abs(a*2-1)**2.4, (a*2-1)*6.4, 7.95+b*.2-.75*abs(a*2-1)**2.4), 'accent', .24)
+    box('exhb', (X(-31.7), 0, 3.75), (.9, 2.2, 1.2), 'chrome', .25); box('exhi', (X(-31.7)-.47, 0, 3.75), (.06, 1.7, .8), 'black', .02); F = long([(3.7, 9.2), (5.4, 8.2), (6.6, 6.4), (7.2, 3.4), (7.35, 0)]); wrap('split', F, [(-1.2, 1.75), (.0, 1.7), (.05, 1.45), (-1.2, 1.4)], 'accent')
+    decal(body, 'tailn', (X(-32.2), 0, 6.35), (0, -1, 0), (0, 0, 1), 3.4, .85, 'decal:name', .1, 10, 3); decal(body, 'hood', (3.0, 0, 8), (0, 1, 0), (-1, 0, 0), 3.4, 3.4, 'decal:roundel', round_=True)
+    wheel('wf', 3.3, 2.5, 'multi'); wheel('wr', 3.4, 3.2, 'multi')
+    return dict(scale=1.2, wheels=[['wf', 0, 8.35, 3.3], ['wf', 0, -8.35, 3.3], ['wr', -27.1, 7.95, 3.4], ['wr', -27.1, -7.95, 3.4]])
+
+# ---------- Tatra 603 (první provedení se třemi světlomety) ----------
+def t603():
+    bend = lambda x, y: x - 2.0*(abs(y)/8.5)**2.4*sm((x-2)/6) + .5*(abs(y)/8)**3*sm((-32-x)/6)
+    body = hull('body', [
+        [(8.3, 0, 6.6), (8.15, 0, 8.0), (7.4, 0, 9.5), (5.9, 0, 10.6), (3, 0, 11.35), (0, 0, 11.65), (-3.5, 0, 11.7), (-8, 0, 10.8), (-26, 0, 9.4), (-30, 0, 8.6), (-34, 0, 7.0), (-37, 0, 5.6), (-38.1, 0, 5.0)],
+        [(8.3, 2.8, 6.55), (8.15, 2.9, 7.95), (7.4, 3.0, 9.4), (5.9, 3.2, 10.5), (3, 3.4, 11.2), (0, 3.5, 11.5), (-3.5, 3.6, 11.55), (-8, 3.7, 10.7), (-26, 3.6, 9.2), (-30, 3.5, 8.5), (-34, 3.4, 6.95), (-37, 3.3, 5.6), (-38.1, 3.2, 5.0)],
+        [(8.3, 4.9, 6.5), (8.15, 5.1, 7.7), (7.4, 5.3, 8.95), (5.9, 5.5, 9.95), (3, 5.7, 10.55), (0, 5.8, 10.8), (-3.5, 5.9, 10.8), (-8, 6.0, 10.4), (-26, 6.0, 9.0), (-30, 5.9, 8.55), (-34, 5.7, 7.6), (-36.5, 5.5, 6.7), (-37.7, 5.4, 6.0), (-38.1, 5.4, 5.6)],
+        [(8.3, 6.4, 6.3), (8.15, 6.6, 7.2), (7.4, 6.9, 8.3), (5.9, 7.1, 9.1), (3, 7.3, 9.75), (0, 7.4, 10.0), (-3.5, 7.5, 10.0), (-8, 7.6, 9.9), (-20, 7.7, 9.5), (-28, 7.45, 9.0), (-32, 7.1, 8.85), (-36, 6.7, 8.5), (-37.4, 6.6, 8.4), (-38.1, 6.55, 8.15)],
+        [(8.3, 7.2, 6.0), (7.4, 7.8, 7.5), (5.9, 8.2, 8.3), (3, 8.5, 8.85), (0, 8.65, 9.0), (-8, 8.85, 9.0), (-20, 8.9, 8.7), (-28, 8.7, 8.3), (-32, 8.4, 8.15), (-36, 7.95, 7.9), (-37.4, 7.8, 7.85), (-38.1, 7.65, 7.7)],
+        [(8.3, 7.6, 5.5), (7.4, 8.4, 6.3), (3, 9.15, 6.9), (0, 9.35, 7.0), (-8, 9.5, 6.9), (-20, 9.55, 6.7), (-28, 9.35, 6.5), (-34, 8.8, 6.3), (-37.4, 8.3, 6.1), (-38.1, 8.05, 6.0)],
+        [(8.3, 7.4, 4.8), (5.9, 8.7, 4.6), (0, 9.25, 4.4), (-20, 9.4, 4.3), (-28, 9.25, 4.4), (-34, 8.7, 4.3), (-37.4, 8.1, 4.3), (-38.1, 7.8, 4.4)],
+        [(8.3, 6.7, 4.3), (5.9, 8.0, 3.5), (0, 8.7, 2.5), (-6, 8.85, 2.2), (-22, 8.85, 2.2), (-28, 8.6, 2.6), (-34, 8.0, 2.9), (-38.1, 7.0, 3.4)],
+        [(8.3, 4, 4.2), (0, 5, 2.3), (-22, 5, 2.1), (-34, 5, 2.6), (-38.1, 4.6, 3.2)], [(8.3, 0, 4.2), (0, 0, 2.3), (-22, 0, 2.1), (-34, 0, 2.6), (-38.1, 0, 3.2)]], 8.3, -38.1, bend=bend, nx=92)
+    arches(body, ((0, 3.15, 3.35), (-27.5, 2.95, 3.15)), 5.8)
+    wd = pchip([(4, 7.6), (8.8, 7.9), (10, 7.65), (11.6, 7.2), (13.4, 6.4), (14.6, 5.6), (15.3, 5.0)]); taper = pchip([(-38.1, .66), (-35, .69), (-32.5, .75), (-30, .84), (-27, .93), (-24, .97), (-19, 1), (0, 1)])
+    cab = cabin('cabin', [(-3.3, 11.0), (-4.2, 11.75), (-5.9, 13.0), (-7.4, 14.1), (-8.7, 14.8), (-10.4, 15.2), (-13, 15.38), (-17, 15.28), (-20.5, 14.85), (-23.5, 14.15), (-26.3, 13.1), (-28.5, 12.05), (-30.5, 10.95), (-32.3, 9.8), (-34, 8.7), (-35.6, 7.75), (-36.9, 6.8), (-37.8, 5.7), (-38.15, 4.5)], lambda z, x: float(wd(z)[0]*taper(x)[0]), 4.0, .6, 1.5, lambda c: 'white' if c.z > 10.05 and (c.x+27)*3.4 > (c.z-13)*2 else 'paint', front=2.6, rear=.8, half_w=7, nx=92)
+    stripes(cab, ((0, 0, 10.05), (0, 0, 1)), ((-27, 0, 13), (3.4, 0, -2)))
+    def side(s):
+        f = 'left' if s > 0 else 'right'
+        pane(cab, 'front', [(s*.12, 11.75, .1), (s*6.3, 11.3, .9), (s*5.4, 13.9, .9), (s*.12, 14.5, .1)], rr=.1)  # dělené přední sklo
+        pane(cab, 'rear', [(s*.2, 10.1, .5), (s*3.2, 9.85, 2), (s*5.6, 9.75, 1.3), (s*6.25, 10.9, 1.2), (s*4.9, 12.5, 1.6), (s*.2, 12.75, .5)], rr=.1)  # a dvoudílné zadní
+        pane(cab, f, [(-8.5, 10.2, .3), (-14.9, 10.15, .25), (-14.9, 13.6, .35), (-11.2, 13.65, 1.2), (-9.7, 12.7, 1.2)], rr=.09); pane(cab, f, [(-15.9, 10.15, .25), (-22.9, 10.15, .25), (-22.9, 12.9, .3), (-19.8, 13.45, 1), (-15.9, 13.6, .35)], rr=.09)
+        pane(cab, f, [(-23.7, 10.15, .25), (-27.0, 10.15, .6), (-26.7, 11.4, 1.2), (-25.3, 12.6, 1.2), (-23.7, 13.0, .3)], rr=.09); tube('vent', [onto(cab, f, -10.6, 10.2, .08), onto(cab, f, -11.2, 13.4, .08)], .07, 'chrome', 6)
+        # Lapače vzduchu za zadními koly
+        pane(body, f, [(-29.5, 8.3, .2), (-31.1, 8.1, .9), (-32.1, 6.7, 1.0), (-32.35, 5.2, .5), (-31.4, 5.05, .15), (-31.0, 6.7, .8)], 'black', .3, 'chrome', .1)
+        for i in range(5): seam(body, f, [(-30.75-i*.14, 7.6-i*.5), (-31.35-i*.14, 7.55-i*.5)], .06, 'chrome', .1)
+        seam(body, f, [(3.0, 7.55), (-5.0, 7.4)], .12, 'chrome', .04); seam(body, f, [(-5.6, 4.0), (-15.4, 3.95)], .17, 'chrome', .05); seam(body, f, [(-15.7, 3.95), (-23.5, 3.9)], .17, 'chrome', .05); seam(body, f, [(-31.2, 4.5), (-34.0, 4.6)], .15, 'chrome', .05)
+        seam(body, f, [(-5.5, 9.4), (-5.6, 6), (-5.5, 2.6)]); seam(body, f, [(-15.55, 9.4), (-15.55, 2.6)]); seam(body, f, [(-23.8, 9.1), (-23.8, 6), (-23.0, 2.6)]); seam(body, f, [(-5.5, 2.6), (-23.0, 2.6)])
+        for x in (-13.6, -21.9): h = [onto(body, f, q, 8.1) for q in (x, x-1.7)]; tube('handle', [h[0], h[0]+Vector((-.1, s*.3, 0)), h[1]+Vector((.1, s*.3, 0)), h[1]], .13, 'chrome', 8)
+        pane(body, f, [(6.2, 7.75, .3), (3.8, 7.6, .3), (3.7, 6.95, .3), (6.3, 6.9, .4)], 'amber', .3, 'chrome', .12)
+        # Ploutve se svislými světly
+        seam(body, 'top', [(-28.6, s*7.35), (-36.6, s*6.95)], .16, 'chrome', .05); taillight((-37.95, s*7.08, 6.45), 3.2, 1.15, [(-1, -.25, 'tail'), (-.25, .2, 'lamp'), (.2, 1, 'amber')], lean=.1, skirt=.45)
+        ball('horn', (-38.75, s*4.0, 3.8), (.6, .8, .8), 'chrome', 18); lathe('hornr', [(0, .06), (.42, .04), (.45, -.2)], (-39.32, s*4.0, 3.8), 'tail', 16, 'X', flip=-1)
+        m = onto(body, 'top', -3.2, s*7.0); tube('mstem', [m, m+Vector((0, s*.2, 1.1))], .1, 'chrome', 6); lathe('mir', [(0, .35), (.6, .28), (.85, 0), (.75, -.08), (0, -.08)], tuple(m+Vector((.1, s*.25, 1.6))), 'chrome', 20, 'X')
+        for x, z in ((9.2, 5.6),): ball('horn', (x, s*3.6, z), (.85, .55, .6), 'chrome', 16)
+        tube('wiper', [onto(cab, 'front', s*2.6-1.7, 11.75, .12), onto(cab, 'front', s*2.6+1.6, 12.3, .16)], .06, 'black', 5)
+        decal(body, 'door', (-10.5, s*9.5, 6.4), (-s, 0, 0), (0, 0, 1), 3.9, 3.9, 'decal:roundel', round_=True)
+        lip(body, 0, 3.15, 3.42, s, -6, 186, .11); tube('exh', [(-36, s*4.6, 2.6), (-38.9, s*4.6, 2.3)], .3, 'chrome', 12); lathe('tip', [(0, 0), (.22, 0)], (-38.93, s*4.6, 2.3), 'black', 12, 'X')
+        disc(body, 'front', s*2.95, 7.35, .98, 'lamp', 'chrome', .4, 28)
+    # Trojice světel v oválu
+    pane(body, 'front', [(-4.7, 6.05), (4.7, 6.05), (5.1, 7.3), (4.3, 8.65), (-4.3, 8.65), (-5.1, 7.3)], 'dark', 1.0, 'chrome', .2, .06); sym(side); disc(body, 'front', 0, 7.35, .98, 'lamp', 'chrome', .4, 28)
+    seam(body, 'top', [(7.4, 0), (-3.0, 0)], .11, 'chrome', .03); seam(body, 'top', [(7.0, 3.6), (4, 4.4), (-3.2, 5.0)]); seam(body, 'top', [(7.0, -3.6), (4, -4.4), (-3.2, -5.0)])
+    # Hřbet a ploutev od sloupku zadního skla po značku
+    top = pchip([(-31.6, 10.6), (-33, 10.95), (-34.4, 11.15), (-35.7, 11.05), (-36.35, 10.5), (-36.6, 9.0), (-36.65, 7.0)]); R = []
+    for i in range(29):
+        x = -31.6-5.05*(1-(1-i/28)**1.5); z = onto(cab, 'top', x, 0).z; h = max(.03, float(top(x)[0])-z); k = min(1, h/.6); R.append([Vector((x, y, z+q)) for y, q in ((0, h), (.11*k, h-.06*k), (.17*k, h*.55), (.26*k, h*.22), (.6*k, -.06), (-.6*k, -.06), (-.26*k, h*.22), (-.17*k, h*.55), (-.11*k, h-.06*k))])
+    skin('fin', R, 'paint')
+    # Lišta nad značkou, značka a mřížka v nárazníku
+    tube('hood', [onto(cab, 'rear', y, z, .12) for y, z in ((-2.75, 6.0), (-2.35, 6.75), (-1.2, 6.95), (0, 7.0), (1.2, 6.95), (2.35, 6.75), (2.75, 6.0))], .2, 'chrome', 8, 4)
+    pane(cab, 'rear', [(-2.0, 5.5), (2.0, 5.5), (2.0, 6.4), (-2.0, 6.4)], 'black', .1, 'chrome', .05, .1); seam(cab, 'rear', [(-4.6, 4.95), (4.6, 4.95)])
+    box('grl', (-38.7, 0, 3.15), (.7, 5.6, 1.15), 'black', .25); tube('grr', [(-39.02, y, z) for y, z in ((-2.6, 2.55), (2.6, 2.55), (2.95, 3.15), (2.6, 3.75), (-2.6, 3.75), (-2.95, 3.15))], .16, 'chrome', 8, 4, closed=True); tube('grb', [(-39.08, -2.6, 3.15), (-39.08, 2.6, 3.15)], .06, 'chrome', 6)
+    for P in ([(5.0, 8.7), (6.6, 8.1), (8.2, 6.3), (9.0, 3.2), (9.2, 0)], [(-34.9, 8.45), (-36.9, 8.15), (-38.2, 7.0), (-38.6, 4.2), (-38.7, 0)]):
+        z = 5.4 if P[0][0] > 0 else 3.75; wrap('bump', P, [(-.3, z+.55), (.05, z+.5), (.35, z+.1), (.3, z-.35), (0, z-.6), (-.3, z-.6)], 'chrome')
+    box('platef', (9.6, 0, 5.4), (.1, 3.8, .9), 'black', .03)
+    decal(cab, 'roof', (-13.5, 0, 16), (0, 1, 0), (-1, 0, 0), 5.0, 5.0, 'decal:roundel', round_=True)
+    wheel('wf', 3.15, 1.8, 'whitewall'); wheel('wr', 3.05, 1.8, 'whitewall')
+    return dict(scale=1.13, wheels=[['wf', 0, 7.75, 3.15], ['wf', 0, -7.75, 3.15], ['wr', -27.5, 7.7, 3.05], ['wr', -27.5, -7.7, 3.05]])
+
+# ---------- Fiat 500 (Nuova 500, šedesátá léta) ----------
+def f500():
+    bend = lambda x, y: x - .55*(abs(y)/6)**2.6*sm((x+1)/4) + .35*(abs(y)/6)**2.6*sm((-19-x)/4)
+    body = hull('body', [
+        [(3.75, 0, 5.75), (3.5, 0, 6.45), (2.6, 0, 7.05), (.5, 0, 7.75), (-1.5, 0, 8.35), (-3.5, 0, 8.8), (-8, 0, 8.7), (-17, 0, 8.4), (-20, 0, 7.4), (-22, 0, 5.8), (-22.9, 0, 4.4)],
+        [(3.75, 1.8, 5.75), (3.5, 1.9, 6.4), (2.3, 2.0, 7.0), (.5, 2.1, 7.65), (-1.5, 2.2, 8.25), (-3.5, 2.3, 8.7), (-17, 2.4, 8.4), (-20, 2.4, 7.4), (-22, 2.4, 5.8), (-22.9, 2.4, 4.4)],
+        [(3.75, 3.3, 5.75), (3.5, 3.5, 6.35), (2.3, 3.7, 6.9), (.5, 3.9, 7.35), (-1.5, 4.1, 7.9), (-3.5, 4.3, 8.4), (-17, 4.4, 8.2), (-20, 4.3, 7.3), (-22, 4.2, 5.9), (-22.9, 4.1, 4.6)],
+        [(3.75, 4.55, 6.2), (3.5, 4.85, 6.7), (2.5, 5.1, 7.1), (.5, 5.25, 7.25), (-1.5, 5.4, 7.5), (-3.5, 5.5, 7.8), (-8, 5.65, 8.2), (-17, 5.6, 7.9), (-20, 5.35, 7.25), (-21.7, 5.2, 6.5), (-22.4, 5.1, 5.9), (-22.9, 4.95, 5.0)],
+        [(3.75, 5.5, 5.35), (3.5, 5.75, 5.9), (2.4, 6.0, 6.3), (.5, 6.05, 6.45), (-1.5, 6.1, 6.45), (-3.5, 6.15, 6.7), (-8, 6.2, 7.0), (-17, 6.25, 6.9), (-20, 6.2, 6.6), (-21.7, 6.0, 6.05), (-22.4, 5.85, 5.6), (-22.9, 5.55, 4.8)],
+        [(3.75, 5.7, 4.2), (2.4, 6.25, 4.65), (.5, 6.4, 4.85), (-1.5, 6.45, 4.85), (-5, 6.35, 4.9), (-14, 6.35, 4.9), (-18.4, 6.6, 4.9), (-20.6, 6.55, 4.75), (-22.3, 6.2, 4.4), (-22.9, 5.8, 4.1)],
+        [(3.75, 5.65, 3.5), (2.4, 6.2, 3.4), (-1.5, 6.4, 3.3), (-14, 6.35, 3.3), (-18.4, 6.55, 3.4), (-21.7, 6.3, 3.3), (-22.9, 5.7, 3.3)],
+        [(3.75, 4.7, 3.0), (2.3, 5.6, 2.6), (-1.5, 6.05, 2.2), (-14, 6.1, 2.15), (-18.4, 6.1, 2.5), (-22.9, 5.2, 2.8)],
+        [(3.75, 3, 2.9), (-1.5, 4, 2.1), (-14, 4, 2.05), (-22.9, 3, 2.7)], [(3.75, 0, 2.9), (-1.5, 0, 2.1), (-14, 0, 2.05), (-22.9, 0, 2.7)]], 3.75, -22.9, bend=bend, nx=76)
+    arches(body, ((0, 2.6, 2.85), (-18.4, 2.6, 2.85)), 4.0)
+    wd = pchip([(3.4, 5.6), (6.5, 5.75), (8.4, 5.65), (10, 5.3), (11.8, 4.75), (13, 4.2)]); taper = pchip([(-23.25, .86), (-21.5, .87), (-19.5, .91), (-17, .98), (-14, 1), (0, 1)])
+    cab = cabin('cabin', [(-2.7, 8.1), (-3.3, 8.9), (-4.5, 10.4), (-5.5, 11.6), (-6.3, 12.25), (-7.6, 12.7), (-9.6, 12.98), (-12, 13.02), (-14.2, 12.85), (-16, 12.5), (-17.2, 11.95), (-18.2, 11.1), (-19.3, 9.85), (-20.3, 8.6), (-21.3, 7.5), (-22.2, 6.45), (-22.9, 5.3), (-23.2, 4.3), (-23.25, 3.4)], lambda z, x: float(wd(z)[0]*taper(x)[0]), 3.3, .5, 1.35, front=1.0, rear=.55, half_w=5.5, nx=76)
+    pane(cab, 'front', [(-4.35, 9.2), (4.35, 9.2), (3.8, 11.9), (-3.8, 11.9)], r=.8, rim='black', rr=.1); pane(cab, 'rear', [(-3.65, 9.65), (3.65, 9.65), (3.3, 11.75), (-3.3, 11.75)], r=.8, rim='black', rr=.14)
+    pane(cab, 'top', [(-7.4, -3.2), (-7.4, 3.2), (-13.0, 3.2), (-13.0, -3.2)], 'black', .5, 'black', .12, .08)  # plátěná střecha
+    for x in (-9.2, -11.1): seam(cab, 'top', [(x, -3.1), (x, 3.1)], .09, 'dark', .12)
+    def side(s):
+        f = 'left' if s > 0 else 'right'
+        pane(cab, f, [(-4.9, 8.85, .3), (-12.0, 8.8, .3), (-12.2, 11.55, .4), (-7.6, 11.6, .8), (-6.5, 11.0, .6)], rr=.09); tube('vent', [onto(cab, f, -7.7, 8.85, .08), onto(cab, f, -7.7, 11.45, .08)], .08, 'chrome', 6)
+        pane(cab, f, [(-13.1, 8.75, .4), (-18.0, 8.7, .6), (-17.8, 9.8, .9), (-16.3, 11.2, 1.3), (-14.4, 11.6, .6), (-13.0, 11.5, .4)], rim='black', rr=.12)
+        seam(cab, f, [(-12.6, 11.9), (-12.7, 8.4)]); seam(body, f, [(-12.7, 7.6), (-12.7, 3.6), (-12.2, 2.85), (-4.0, 2.85), (-3.35, 3.5), (-3.3, 7.3)]); seam(body, 'top', [(-3.2, s*4.9), (.2, s*4.6), (2.2, s*4.0), (2.5, 0)], soft=3)
+        seam(body, f, [(-3.6, 6.1), (-12.5, 6.1)], .05, 'paint', .05)
+        h = [onto(body, f, x, 7.35) for x in (-12.4, -11.0)]; tube('handle', [h[0], h[0]+Vector((.1, s*.3, 0)), h[1]+Vector((-.1, s*.3, 0))], .12, 'chrome', 8)
+        lampset((3.62, s*4.95, 6.2), .88, .0, 1.5); lathe('indr', [(.28, -.6), (.46, -.5), (.48, .02), (.39, .1)], (3.62, s*5.32, 4.76), 'chrome', 22, 'X'); lathe('indl', [(0, .38), (.18, .32), (.32, .18), (.41, .04)], (3.62, s*5.32, 4.76), 'white', 22, 'X'); ball('ind', tuple(onto(body, f, 1.7, 6.35)), (.3, .16, .24), 'amber', 14)
+        taillight((-22.65, s*5.55, 5.35), 2.0, .95, [(-1, .1, 'tail'), (.1, 1, 'amber')], lean=.42, yaw=-s*.2, rim=('dark', 1.1), skirt=.6)
+        for i in range(9): seam(cab, 'rear', [(s*1.5, 7.95-i*.12), (s*3.9, 7.95-i*.12)], .045, 'black', .01)
+        for i in range(16): seam(cab, 'rear', [(s*(.13+i*.25), 8.45), (s*(.13+i*.25), 8.95)], .055, 'black', .01)
+        seam(cab, 'rear', [(0, 8.22), (s*4.1, 8.18), (s*4.45, 7.8), (s*4.6, 7.0)], .05); seam(body, 'rear', [(s*4.7, 7.0), (s*4.75, 4.6)], .05, 'black', .01)
+        decal(body, 'door', (-8.0, s*6.4, 5.2), (-s, 0, 0), (0, 0, 1), 3.7, 3.7, 'decal:roundel', round_=True)
+        lip(body, 0, 2.6, 2.94, s, -6, 186, .12); lip(body, -18.4, 2.6, 2.94, s, -6, 186, .12)
+        m = onto(body, f, -3.0, 7.7); tube('mstem', [m, m+Vector((.1, s*.7, .9))], .08, 'chrome', 6); lathe('mir', [(0, .28), (.45, .22), (.68, 0), (.6, -.08), (0, -.08)], tuple(m+Vector((.15, s*.95, 1.3))), 'chrome', 20, 'X')
+        tube('wiper', [onto(cab, 'front', s*1.7-1.3, 9.25, .12), onto(cab, 'front', s*1.7+1.3, 9.75, .14)], .055, 'black', 5)
+    sym(side)
+    for P, z in (([(1.8, 6.7), (3.2, 6.0), (3.95, 3.4), (4.15, 0)], 3.65), ([(-21.9, 6.5), (-22.9, 6.05), (-23.55, 3.6), (-23.7, 0)], 3.85)): wrap('bump', P, [(-.1, z+.4), (.08, z+.36), (.22, z), (.08, z-.36), (-.1, z-.4)], 'chrome')
+    for s in (1, -1): tube('whisk', [onto(body, 'front', s*.5, 5.3, .1), onto(body, 'front', s*2.6, 5.3, .04)], .08, 'chrome', 6)
+    pane(body, 'front', [(-.65, 5.65), (.65, 5.65), (.6, 5.0), (0, 4.6), (-.6, 5.0)], 'metal', .15, 'chrome', .08, .12); pane(body, 'front', [(-.24, 5.55), (.24, 5.55), (.24, 5.0), (-.24, 5.0)], 'tail', .08, None, off=.2); seam(body, 'top', [(2.4, 0), (1.0, 0)], .07, 'chrome', .03); seam(cab, 'rear', [(-4.45, 9.2), (4.45, 9.2)], .13, 'chrome', .05)
+    pane(cab, 'rear', [(-1.6, 4.4), (1.6, 4.4), (1.6, 6.2), (-1.6, 6.2)], 'black', .15, 'white', .06, .14); ball('platel', tuple(onto(cab, 'rear', 0, 6.5, .05)), (.4, 1.35, .36), 'chrome', 20); tube('knob', [onto(cab, 'rear', 0, 8.0, .15), onto(cab, 'rear', 0, 7.4, .2)], .1, 'chrome', 8)
+    box('platef', (4.6, 0, 3.1), (.08, 3.2, .7), 'black', .02); tube('exh', [(-21, -2.6, 2.5), (-23.7, -2.6, 2.2)], .22, 'chrome', 10)
+    decal(body, 'hoodn', (-.6, 0, 9), (0, 1, 0), (-1, 0, 0), 3.0, 3.0, 'decal:roundel', .1, round_=True)
+    wheel('wf', 2.6, 1.4, 'cap')
+    return dict(scale=1.5, wheels=[['wf', 0, 5.4, 2.6], ['wf', 0, -5.4, 2.6], ['wf', -18.4, 5.5, 2.6], ['wf', -18.4, -5.5, 2.6]])
+
+# ---------- Škoda 130 RS (profil podle 110 R, rozšířené blatníky) ----------
+def s130():
+    BY = [-3.15+i*.7 for i in range(10)]; band = lambda y, k: any(abs(y-b*k) < .24*k for b in BY)
+    col = lambda c: 'blue' if (.9 < c.x < 5.2 or -31.9 < c.x < -27.4) and c.z > 8 and band(c.y, 1) else 'paint'; roof = lambda c: 'blue' if -18 < c.x < -9.8 and c.z > 12 and band(c.y, 1.15) else 'paint'
+    bend = lambda x, y: x - 1.2*(abs(y)/7.5)**3*sm((x-1)/5) + 1.0*(abs(y)/7)**3*sm((-28.8-x)/4)
+    body = hull('body', [
+        [(6.2, 0, 7.1), (6.0, 0, 7.75), (5, 0, 8.25), (3, 0, 8.65), (0, 0, 9.05), (-3.5, 0, 9.5), (-8, 0, 9.5), (-25, 0, 9.7), (-28.1, 0, 9.55), (-30.2, 0, 9.0), (-31.95, 0, 8.5), (-32.72, 0, 8.4)],
+        [(6.2, 3.0, 7.1), (6.0, 3.1, 7.75), (5, 3.2, 8.25), (3, 3.3, 8.6), (0, 3.4, 9.0), (-3.5, 3.5, 9.45), (-25, 3.6, 9.7), (-28.1, 3.5, 9.5), (-30.2, 3.4, 8.95), (-31.95, 3.3, 8.45), (-32.72, 3.3, 8.35)],
+        [(6.2, 5.2, 6.95), (6.0, 5.4, 7.6), (5, 5.5, 8.1), (3, 5.6, 8.5), (0, 5.8, 8.85), (-3.5, 5.9, 9.2), (-8, 6.0, 9.3), (-25, 6.1, 9.4), (-28.1, 6.0, 9.2), (-30.2, 5.8, 8.8), (-31.95, 5.5, 8.35), (-32.72, 5.4, 8.2)],
+        [(6.2, 6.4, 6.7), (6.0, 6.6, 7.3), (5, 6.8, 7.75), (3, 7.0, 8.1), (0, 7.1, 8.4), (-3.5, 7.2, 8.65), (-8, 7.25, 8.85), (-20, 7.3, 8.95), (-26, 7.2, 8.85), (-28.1, 7.0, 8.7), (-30.2, 6.7, 8.4), (-31.95, 6.4, 8.0), (-32.72, 6.2, 7.8)],
+        [(6.2, 7.0, 6.2), (6.0, 7.2, 6.6), (5, 7.45, 7.0), (3, 7.65, 7.3), (0, 7.75, 7.5), (-8, 7.85, 7.85), (-20, 7.9, 7.9), (-26, 7.8, 7.85), (-30.2, 7.3, 7.5), (-31.95, 6.9, 7.2), (-32.72, 6.7, 6.9)],
+        [(6.2, 7.2, 5.4), (5, 7.75, 5.6), (0, 8.0, 5.7), (-8, 8.05, 5.75), (-20, 8.1, 5.75), (-26, 8.05, 5.75), (-30.2, 7.6, 5.75), (-32.72, 6.9, 5.8)],
+        [(6.2, 7.1, 4.4), (5, 7.65, 4.2), (0, 7.95, 4.1), (-20, 8.05, 4.1), (-27.4, 7.9, 4.2), (-32.72, 6.8, 4.6)],
+        [(6.2, 6.6, 3.4), (5, 7.2, 2.9), (0, 7.6, 2.6), (-20, 7.7, 2.6), (-27.4, 7.4, 3.1), (-32.72, 6.3, 3.8)],
+        [(6.2, 4, 3.3), (0, 5, 2.5), (-20, 5, 2.4), (-32.72, 4, 3.7)], [(6.2, 0, 3.3), (0, 0, 2.5), (-20, 0, 2.4), (-32.72, 0, 3.7)]], 6.2, -32.72, col, bend=bend, nx=84); X = lambda x: ((x, 0, 0), (1, 0, 0)); Y = lambda k: [((0, (b+q)*k, 0), (0, 1, 0)) for b in BY for q in (-.24, .24)]; stripes(body, *[X(x) for x in (.9, 5.2, -31.9, -27.4)], *Y(1))
+    arches(body, ((0, 2.95, 3.25), (-24, 2.95, 3.3)), 5.2)
+    wd = pchip([(8.6, 7.15), (9.6, 6.9), (11, 6.35), (12.6, 5.6), (13.6, 5.0)]); taper = pchip([(-29.2, .76), (-25.7, .87), (-21.5, .97), (-18, 1), (0, 1)])
+    cab = cabin('cabin', [(-2.5, 8.9), (-3.6, 9.55), (-5.6, 10.95), (-7.6, 12.3), (-8.8, 13.0), (-10.3, 13.4), (-13, 13.55), (-16, 13.45), (-18.5, 13.0), (-20.9, 12.15), (-23.4, 11.1), (-26.0, 10.0), (-29.2, 8.7)], lambda z, x: float(wd(z)[0]*taper(x)[0]), 8.4, .4, .95, roof, front=1.7, rear=1.2); stripes(cab, X(-18), X(-9.8), *Y(1.15))
+    pane(cab, 'front', [(-5.95, 9.75), (5.95, 9.75), (4.75, 12.75), (-4.75, 12.75)], r=.8, rim='black', rr=.1); pane(cab, 'top', [(-19.6, -4.2), (-19.6, 4.2), (-26.1, 4.9), (-26.1, -4.9)], r=.9, rim='black', rr=.1)
+    # Modré pruhy na kapotě, střeše a zádi
+    pane(body, 'top', [(3.6, -2.35), (3.6, 2.35), (1.8, 2.35), (1.8, -2.35)], 'black', .15, None, off=.1); pane(body, 'top', [(-28.5, -2.3), (-28.5, 2.3), (-30.7, 2.3), (-30.7, -2.3)], 'black', .15, None, off=.1)
+    def side(s):
+        f = 'left' if s > 0 else 'right'
+        pane(cab, f, [(-5.5, 9.55, .25), (-14.7, 9.5, .25), (-15.7, 12.45, .3), (-9.9, 12.5, .9)], rim='black', rr=.1); pane(cab, f, [(-15.5, 9.5, .25), (-21.2, 9.5, .7), (-22.3, 10.3, .5), (-21.0, 11.2, .9), (-18.6, 12.0, 1), (-16.4, 12.4, .3)], rim='black', rr=.1)
+        for a, b in ((-4.7, -7.6), (-12.1, -16.4)):
+            for i in range(8): z = 4.15+i*.52; pane(body, f, [(a, z), (b, z), (b, z+.42), (a, z+.42)], 'blue', .03, None, off=.06, name='str')
+        decal(body, 'door', (-9.85, s*8.1, 6.0), (-s, 0, 0), (0, 0, 1), 3.7, 3.7, 'decal:roundel', round_=True)
+        flare(body, 0, 2.95, 3.25, 4.5, s, 8.5, -3, 183, band='red'); flare(body, -24, 2.95, 3.3, 4.7, s, 8.7, -3, 183, band='red'); pane(body, f, [(-3.6, 2.75), (-20.3, 2.75), (-20.3, 3.5), (-3.6, 3.5)], 'red', .05, None, off=.05)
+        pane(body, f, [(-27.3, 2.95), (-31.9, 3.75), (-31.9, 4.5), (-27.3, 3.7)], 'red', .05, None, off=.05)
+        pane(body, f, [(-19.8, 7.3, .1), (-20.3, 7.2, .1), (-21.0, 8.45, .1), (-20.4, 8.5, .1)], 'black', .1, None); pane(cab, f, [(-22.9, 9.5), (-25.0, 9.3), (-24.8, 9.85), (-23.3, 10.35)], 'metal', .12, 'black', .05)
+        seam(body, 'top', [(.9, s*3.15), (-2.6, s*3.15)], .12, 'blue', .02); seam(body, f, [(-7.6, 8.3), (-12.1, 8.3)], .09, 'blue', .02)
+        seam(body, f, [(-3.9, 8.6), (-3.5, 6), (-3.7, 3.6)]); seam(body, f, [(-15.3, 8.8), (-14.8, 6), (-13.7, 2.8)]); h = [onto(body, f, x, 8.05) for x in (-13.1, -14.4)]; box('handle', tuple((h[0]+h[1])/2+Vector((0, s*.05, 0))), (1.4, .2, .4), 'black', .06)
+        disc(body, 'front', s*5.6, 6.0, 1.12, 'lamp', 'chrome', .3, 28); pane(body, 'front', [(s*4.6, 4.55), (s*6.6, 4.55), (s*6.6, 4.15), (s*4.6, 4.15)], 'orange', .1, None); lampset((7.6, s*1.35, 6.75), .92, .0, 1.1, 'black'); lampset((7.5, s*4.1, 4.2), .82, .0, 1.0, 'black')
+        for y, z in ((1.35, 5.75), (4.1, 4.9)): tube('lst', [(6.6, s*y, 5.3), (7.0, s*y, z+.1)], .12, 'black', 6)
+        pane(body, 'rear', [(s*3.0, 7.3), (s*5.9, 7.2), (s*5.8, 6.2), (s*3.0, 6.2)], 'tail', .12, 'black', .07); pane(body, 'rear', [(s*4.9, 7.2), (s*5.85, 7.15), (s*5.75, 6.25), (s*4.9, 6.25)], 'amber', .1, None, off=.12)
+        m = onto(cab, f, -5.0, 9.6); tube('mstem', [m, m+Vector((.1, s*.6, .2))], .14, 'black', 6); ball('mir', tuple(m+Vector((.3, s*1.05, .5))), (.75, .62, .55), 'orange', 18)
+        tube('wiper', [onto(cab, 'front', s*2.3-1.7, 9.8, .12), onto(cab, 'front', s*2.3+1.6, 10.4, .15)], .06, 'black', 5)
+    seam(body, 'front', [(-4.3, 7.0), (4.3, 7.0)], .05); sym(side); box('platef', (7.25, 0, 5.05), (.1, 3.9, .85), 'black', .03)
+    F = [(3.6, 8.2), (5.4, 7.3), (6.5, 5.6), (6.8, 3), (6.9, 0)]; wrap('spoil', F, [(-1.0, 3.9), (-.2, 3.85), (.15, 3.1), (.3, 2.2), (-1.0, 2.2)], 'red'); tube('bar', [(6.4, 5.4, 5.3), (7.0, 4.4, 5.3), (7.0, -4.4, 5.3), (6.4, -5.4, 5.3)], .16, 'black', 8, 4)
+    sheet('duck', 24, 4, lambda a, b: (-31.1-b*2.0+.9*abs(a*2-1)**3, (a*2-1)*6.2, 8.45+.75*b**1.6-1.0*abs(a*2-1)**2.4), 'paint', .2)
+    pane(body, 'rear', [(-5.9, 6.05), (5.9, 6.05), (5.8, 5.2), (-5.8, 5.2)], 'metal', .1, None); box('plater', (-32.86, 0, 6.75), (.12, 4.2, .95), 'white', .03)
+    for i in range(20): seam(body, 'rear', [(-5.6+i*.59, 5.25), (-5.6+i*.59, 6.0)], .07, 'black', .05)
+    tube('exh', [(-32.9, 4.4, 3.9), (-32.9, -1.6, 3.9)], .72, 'metal', 18); tube('exh2', [(-32.9, 4.2, 3.8), (-33.4, 5.0, 3.6), (-34.1, 5.1, 3.4)], .32, 'chrome', 12, 5)
+    decal(body, 'hoodn', (-1.2, 0, 10), (0, 1, 0), (-1, 0, 0), 3.0, 2.6, 'decal:roundel', .12, round_=True)
+    wheel('wf', 2.95, 2.1, 'mini'); wheel('wr', 2.95, 2.6, 'mini')
+    return dict(scale=1.25, wheels=[['wf', 0, 7.25, 2.95], ['wf', 0, -7.25, 2.95], ['wr', -24, 7.2, 2.95], ['wr', -24, -7.2, 2.95]])
+
+# ---------- Lotus 72D: černý klín se zlatými linkami ----------
+def l72():
+    body = hull('body', [
+        [(10.3, 0, 1.75), (9.4, 0, 2.15), (7, 0, 2.95), (4, 0, 3.75), (1, 0, 4.45), (-1.8, 0, 5.0), (-3.4, 0, 5.75), (-5.0, 0, 6.75), (-6.2, 0, 7.0), (-13, 0, 7.0), (-15.2, 0, 7.6), (-17.5, 0, 7.4)],
+        [(10.3, 1.6, 1.75), (9.4, 1.7, 2.12), (4, 1.9, 3.7), (1, 2.0, 4.35), (-1.8, 2.0, 4.85), (-3.4, 1.9, 5.45), (-5.0, 1.9, 6.35), (-6.2, 2.0, 6.65), (-13, 2.2, 6.75), (-15.2, 1.8, 7.1), (-17.5, 1.7, 6.9)],
+        [(10.3, 2.75, 1.7), (9.4, 2.9, 2.02), (4, 3.05, 3.45), (1, 3.1, 4.05), (-1.8, 3.1, 4.4), (-5.0, 2.95, 5.0), (-9, 3.1, 5.3), (-13, 3.2, 5.4), (-17.5, 3.0, 5.4)],
+        [(10.3, 2.85, 1.5), (9.4, 3.0, 1.7), (4, 3.2, 2.7), (-1.8, 3.4, 3.6), (-5, 3.7, 4.3), (-10, 4.1, 4.5), (-17.5, 4.1, 4.5)],
+        [(10.3, 2.8, 1.25), (4, 3.2, 1.6), (-1.8, 3.5, 1.9), (-5, 3.9, 2.3), (-10, 4.2, 2.4), (-17.5, 4.2, 2.4)],
+        [(10.3, 2.5, 1.1), (4, 3.0, 1.0), (-1.8, 3.3, .95), (-17.5, 3.9, .95)], [(10.3, 0, 1.1), (4, 0, 1.0), (-17.5, 0, .9)]], 10.3, -17.5, nx=80)
+    cut(body, cockpit(-6.4, -14.0, 1.95, ((3, .85), (6, 1), (9, 1.06))))
+    for s in (1, -1): tube('lip', [(-6.2, 0, 7.05), (-6.9, s*1.25, 6.95), (-8.6, s*1.95, 6.8), (-11.8, s*2.05, 6.85), (-13.6, s*1.7, 7.05), (-13.95, 0, 7.15)], .11, 'gold', 8, 6)
+    sheet('scr', 22, 4, lambda a, b: (-4.6-3.6*abs(a*2-1)**2-b*1.4, (a*2-1)*2.25*(1-.12*b), 6.35+b*1.35*(1-.45*abs(a*2-1))+.45*abs(a*2-1)), 'glass', .07)
+    def side(s):
+        f = 'left' if s > 0 else 'right'
+        # Zlaté linky podél klínu
+        seam(body, 'top', [(9.7, 0), (9.7, s*2.45), (4, s*2.75), (-1.6, s*2.75)], .07, 'gold', .02); seam(body, f, [(-2.6, 4.45), (-9, 4.95), (-17.2, 4.95)], .07, 'gold', .02); seam(body, f, [(-3.0, 1.5), (-10.4, 1.45)], .07, 'gold', .02)
+        # Přední přítlačné plochy s koncovkami
+        sheet('fw', 10, 5, lambda a, b: (8.6-b*3.5-.35*a, s*(2.8+a*4.5), 2.05+b*.95-.1*math.sin(b*3.14)), 'paint', .22); sheet('fwg', 10, 2, lambda a, b: (5.35-b*.28-.35*a, s*(2.9+a*4.3), 3.02+b*.1), 'gold', .2); plate('fend', [(8.7, 1.8), (8.4, 2.6), (4.8, 3.7), (4.4, 2.4)], .18, 'paint', .05, 'Y', s*7.35)
+        pane(body, 'top', [(2.8, s*.9), (2.6, s*1.7), (.9, s*1.8), (.9, s*1.0)], 'black', .15, 'gold', .06)
+        # Boční chladiče: otvor vpředu, zlaté pole s číslem na boku
+        R = []
+        for x, w, t, lo in [(-9.6, 5.3, 4.5, 1.2), (-10.4, 6.6, 4.75, 1.0), (-12.5, 7.1, 4.85, .95), (-16.4, 7.1, 4.85, .95), (-17.8, 6.7, 4.7, 1.0)]: R.append([Vector((x, s*y, z)) for y, z in [(3.2, t+.25), ((3.2+w)/2, t+.15), (w-.3, t), (w, t-.4), (w, lo+.4), (w-.3, lo), (3.2, lo)]])
+        po = loft('pod', R, 'paint', 2, endcrease=.8); plate('podm', [(s*3.9, 1.4), (s*3.9, 4.35), (s*5.0, 4.3), (s*5.1, 1.4)], .08, 'black', 0, 'X', -9.56); plate('podr', [(s*3.4, 1.3), (s*3.4, 4.5), (s*6.5, 4.4), (s*6.5, 1.3)], .08, 'black', 0, 'X', -17.86)
+        pane(po, f, [(-12.4, 1.45), (-12.4, 4.35), (-17.0, 4.35), (-17.0, 1.45)], 'gold', .25, None, off=.05); decal(po, 'num', (-14.7, s*7.1, 2.95), (-s, 0, 0), (0, 0, 1), 3.0, 2.7, 'decal:num', .12)
+        decal(body, 'nm', (-10.2, s*3.0, 5.95), (-s, 0, 0), (0, 0, 1), 5.4, 1.15, 'decal:name', .08, 12, 3)
+        for z, a, b in ((1.7, 1.9, -2.6), (3.5, 1.5, -2.1)):
+            for x in (a, b): tube('arm', [(x, s*2.8, z+.1), (0, s*6.3, z-.1)], .18, 'metal', 8, flat=.7)
+        lathe('fdisc', [(1.2, -.1), (1.2, .1), (.5, .1), (.5, -.1)], (0, s*4.2, 2.75), 'metal', 24, 'Y', True); tube('fshaft', [(0, s*2.6, 2.75), (0, s*6.2, 2.75)], .2, 'metal', 8)
+        for z, a, b in ((1.8, -22.0, -27.6), (4.4, -23.2, -27.4)):
+            for x in (a, b): tube('rarm', [(x, s*1.6, z), (-25.4, s*5.6, z-.1)], .19, 'metal', 8)
+        tube('shaft', [(-25.4, s*1.2, 3.3), (-25.4, s*5.6, 3.35)], .26, 'metal', 8); tube('spring', [(-24.2, s*1.7, 5.2), (-25.0, s*4.9, 2.4)], .34, 'gold', 10)
+        for i in range(4): tube('header', [(-18.6-i*1.1, s*2.5, 4.4), (-19.2-i*1.0, s*4.0, 3.6), (-21.4-i*.6, s*3.7, 2.2), (-24.6, s*2.6, 2.4)], .27, 'chrome', 8, 5); lathe('trump', [(.3, 0), (.34, .5), (.5, .9)], (-18.4-i*1.15, s*.85, 6.6), 'chrome', 14, 'Z')
+        tube('exh', [(-24.4, s*2.4, 2.4), (-28.0, s*1.5, 2.9), (-31.6, s*1.4, 3.1)], .42, 'chrome', 12, 5); lathe('tip', [(0, 0), (.32, 0)], (-31.63, s*1.4, 3.1), 'black', 12, 'X')
+        ball('mir', (-6.6, s*2.75, 7.7), (.75, .6, .42), 'gold', 18); tube('mstay', [(-6.4, s*2.0, 6.8), (-6.55, s*2.55, 7.5)], .1, 'black', 6)
+        tube('roll', [(-14.6, s*1.1, 6.6), (-14.8, s*1.0, 8.6), (-14.8, s*.55, 9.3), (-14.8, 0, 9.45)], .2, 'chrome', 10, 5); tube('stay', [(-14.8, s*.8, 8.9), (-18.0, s*1.2, 6.2)], .14, 'chrome', 8)
+        plate('rplate', [(-26.8, 7.7), (-26.6, 9.3), (-28.0, 10.3), (-32.2, 10.7), (-33.6, 10.0), (-32.6, 8.1), (-29.6, 7.4)], .2, 'paint', .06, 'Y', s*5.6)
+        seam(parts[-1]['o'], f, [(-27.0, 7.95), (-26.9, 9.2), (-28.1, 10.05), (-32.1, 10.45), (-33.2, 9.95), (-32.4, 8.35), (-29.6, 7.65), (-27.0, 7.95)], .06, 'gold', .03)
+    sym(side)
+    ball('rest', (-14.2, 0, 7.6), (.35, .8, .8), 'black', 18); driver(-11.2, 8.0, 'helmet', 1.1); headband(-11.2, 8.0, 1.1, .45, .72, 'white'); steering(-8.0, 6.4)
+    decal(body, 'nosen', (6.6, 0, 3), (0, 1, 0), (-1, 0, 0), 3.7, 3.7, 'decal:roundel', .1, round_=True)
+    # Motor a vysoké nasávání
+    box('engine', (-20.3, 0, 4.0), (5.4, 4.4, 3.2), 'metal', .35); box('cam', (-20.1, 1.75, 5.7), (4.8, 1.2, .9), 'black', .2); box('cam', (-20.1, -1.75, 5.7), (4.8, 1.2, .9), 'black', .2); box('gear', (-25.6, 0, 3.4), (5.4, 2.3, 2.5), 'metal', .4); box('oil', (-28.8, 0, 3.7), (1.4, 2.4, 1.9), 'black', .3)
+    loft('airbox', [half(x, [(0, b), (w*.6, b), (w, b-.25), (w, a+.25), (w*.6, a), (0, a)]) for x, w, a, b in [(-14.7, 1.75, 9.75, 11.2), (-15.2, 1.85, 9.6, 11.45), (-17, 1.85, 9.4, 11.5), (-20.5, 1.7, 9.6, 11.45), (-22.2, 1.4, 10.2, 11.35)]], 'paint', 1, endcrease=.7); plate('airm', [(1.5, 9.95), (1.5, 11.0), (-1.5, 11.0), (-1.5, 9.95)], .1, 'black', 0, 'X', -14.66)
+    loft('neck', [[Vector((-18.9+dx*k, dy*w, z)) for dx, dy in [(1, .6), (.6, 1), (-.6, 1), (-1, .6), (-1, -.6), (-.6, -1), (.6, -1), (1, -.6)]] for z, k, w in [(6.9, 2.6, 1.75), (7.6, 2.5, 1.7), (8.5, 1.8, 1.3), (9.3, 2.1, 1.5), (10.4, 2.3, 1.6)]], 'paint', 1)
+    for s in (1, -1): seam(parts[-2]['o'] if False else [p for p in parts if p['o'].name.startswith('airbox')][0]['o'], 'left' if s > 0 else 'right', [(-15.3, 11.1), (-21.8, 11.1)], .06, 'gold', .03)
+    # Zadní křídlo ze tří ploch
+    sheet('rw', 20, 6, lambda a, b: (-27.2-b*4.0, (a*2-1)*5.55, 8.5+b*.75-.3*math.sin(b*3.14)), 'paint', .28); sheet('rw2', 20, 4, lambda a, b: (-31.2-b*2.0, (a*2-1)*5.55, 9.35+b*.95), 'paint', .2); sheet('rwg', 20, 1, lambda a, b: (-33.15-b*.2, (a*2-1)*5.55, 10.28+b*.08), 'gold', .22)
+    tube('post', [(-28.6, 0, 4.2), (-29.4, 0, 6.4), (-29.8, 0, 8.4)], .45, 'black', 10, 5, flat=.6); box('rain', (-29.6, 0, 4.2), (.3, 1.2, .7), 'tail', .1)
+    F = [(-3, 3.2), (-9.6, 4.2), (-10.6, 6.6), (-17.6, 6.7), (-18.2, 3.0), (-27.5, 2.0)]; plate('floor', F + [(x, -y) for x, y in reversed(F)], .24, 'black', .05, 'Z', .85)
+    wheel('wf', 2.75, 2.7, 'step'); wheel('wr', 3.35, 4.3, 'step')
+    return dict(scale=1.22, wheels=[['wf', 0, 7.4, 2.75], ['wf', 0, -7.4, 2.75], ['wr', -25.4, 7.6, 3.35], ['wr', -25.4, -7.6, 3.35]])
+
+# ---------- Ferrari F40 ----------
+def f40():
+    bend = lambda x, y: x - 1.9*(abs(y)/8.5)**2.6*sm((x-2)/6) + .7*(abs(y)/9)**3*sm((-29-x)/4)
+    body = hull('body', [
+        [(9.4, 0, 3.9), (9.0, 0, 4.35), (7, 0, 5.2), (4.5, 0, 6.2), (2, 0, 7.05), (0, 0, 7.6), (-2, 0, 8.0), (-6, 0, 8.1), (-20, 0, 8.5), (-26, 0, 8.7), (-30, 0, 8.6), (-32.4, 0, 8.45), (-33.0, 0, 8.1)],
+        [(9.4, 3.4, 3.9), (9.0, 3.5, 4.35), (7, 3.8, 5.2), (4.5, 4.1, 6.2), (2, 4.4, 7.05), (0, 4.7, 7.6), (-2, 5.0, 7.95), (-20, 5.2, 8.5), (-26, 5.2, 8.7), (-32.4, 5.2, 8.45), (-33.0, 5.1, 8.1)],
+        [(9.4, 6.2, 3.85), (9.0, 6.4, 4.3), (7, 6.7, 5.3), (4.5, 6.9, 6.5), (2, 7.0, 7.45), (0, 7.1, 7.95), (-2, 7.15, 8.1), (-6, 7.2, 7.95), (-14, 7.4, 8.0), (-20, 7.6, 8.55), (-26, 7.8, 8.75), (-32.4, 7.8, 8.45), (-33.0, 7.7, 8.1)],
+        [(9.4, 7.4, 3.75), (9.0, 7.6, 4.05), (7, 8.0, 4.85), (4.5, 8.3, 5.95), (2, 8.4, 6.85), (0, 8.45, 7.25), (-2, 8.45, 7.4), (-6, 8.4, 7.4), (-14, 8.7, 7.5), (-20, 9.0, 7.85), (-26, 9.25, 8.0), (-32.4, 9.1, 7.8), (-33.0, 9.0, 7.5)],
+        [(9.4, 7.9, 3.55), (9.0, 8.1, 3.7), (7, 8.65, 4.1), (4.5, 9.0, 4.75), (2, 9.2, 5.3), (0, 9.25, 5.5), (-6, 8.95, 5.7), (-14, 9.15, 5.9), (-20, 9.55, 6.1), (-26, 9.75, 6.2), (-32.4, 9.45, 6.2), (-33.0, 9.3, 6.1)],
+        [(9.4, 7.9, 3.1), (7, 8.65, 3.2), (4.5, 9.0, 3.4), (0, 9.25, 3.7), (-6, 8.95, 3.9), (-14, 9.15, 3.9), (-20, 9.55, 4.0), (-26, 9.75, 4.1), (-33.0, 9.3, 4.2)],
+        [(9.4, 7.5, 1.9), (7, 8.4, 1.7), (4.5, 8.8, 1.6), (0, 9.0, 1.4), (-14, 8.9, 1.3), (-20, 9.2, 1.4), (-26, 9.4, 1.8), (-33.0, 8.9, 2.3)],
+        [(9.4, 4, 1.8), (0, 5, 1.3), (-20, 5, 1.2), (-26, 5, 1.6), (-33.0, 5, 2.3)], [(9.4, 0, 1.8), (0, 0, 1.3), (-20, 0, 1.2), (-26, 0, 1.6), (-33.0, 0, 2.3)]], 9.4, -33.0, bend=bend, nx=84)
+    arches(body, ((0, 3.15, 3.45), (-24.5, 3.3, 3.65)), 5.8)
+    wd = pchip([(7, 7.3), (8, 7.0), (9.2, 6.2), (10.4, 5.3), (11.3, 4.6)]); taper = pchip([(-30, .8), (-26, .87), (-20, .96), (-16, 1), (0, 1)])
+    cab = cabin('cabin', [(-1.0, 7.4), (-2.2, 8.05), (-4.2, 9.1), (-6.4, 10.2), (-8.2, 10.95), (-9.6, 11.22), (-12, 11.3), (-14.5, 11.15), (-17, 10.75), (-20, 10.15), (-23, 9.55), (-26, 8.95), (-29.5, 8.3)], lambda z, x: float(wd(z)[0]*taper(x)[0]), 7.0, .22, .6, front=1.9, rear=.8)
+    pane(cab, 'front', [(-5.9, 8.25), (5.9, 8.25), (4.35, 10.8), (-4.35, 10.8)], r=.5, rim='black')
+    # Průhledný zadní kryt se štěrbinami, pod ním motor
+    pane(cab, 'top', [(-17.0, -3.7), (-17.0, 3.7), (-24.0, 5.0), (-27.0, 4.1), (-27.0, -4.1), (-24.0, -5.0)], 'window', 1.2, 'black', .1)
+    def side(s):
+        f = 'left' if s > 0 else 'right'
+        for i in range(4): pane(cab, 'top', [(-18.1-i*1.7, s*.7), (-18.1-i*1.7, s*(3.0+i*.2)), (-18.8-i*1.7, s*(3.1+i*.2)), (-18.8-i*1.7, s*.7)], 'black', .15, 'white', .06, .1)
+        pane(cab, f, [(-4.9, 8.2, .15), (-14.2, 8.45, .2), (-14.2, 10.35, .25), (-9.2, 10.5, .8)], rim='black', rr=.1, off=.1); pane(cab, f, [(-15.0, 8.5, .2), (-19.4, 8.85, .5), (-17.2, 9.75, .6), (-15.0, 10.25, .3)], rim='black', rr=.1, off=.1)
+        # Boční nasávání: nahoře za dveřmi a dole před zadním kolem
+        pane(body, f, [(-14.4, 5.5, .2), (-17.3, 5.6, .2), (-17.3, 7.35, .2), (-14.4, 7.2, .8)], 'black', .2, 'paint', .08); pane(body, f, [(-15.4, 2.4, .2), (-18.8, 2.3, .2), (-18.8, 3.7, .2), (-17.4, 3.6, .3)], 'black', .2, 'paint', .07)
+        seam(body, f, [(3.55, 4.2), (6.2, 3.75)], .1, 'black', .02); seam(body, f, [(-3.6, 4.2), (-20.6, 4.35)], .1, 'black', .02); seam(body, f, [(-28.3, 4.5), (-32.3, 4.5)], .14, 'black', .03)
+        seam(body, f, [(-4.2, 7.6), (-4.5, 5), (-4.5, 2.2)]); seam(body, f, [(-4.5, 2.2), (-13.6, 2.2)]); seam(body, f, [(-13.6, 2.2), (-15.2, 3.6), (-15.7, 5.4)]); seam(body, f, [(-19.8, 8.0), (-21.4, 6.4)])
+        pane(body, f, [(-3.45, 3.0), (-3.95, 3.0), (-3.95, 5.6), (-3.45, 5.6)], 'black', .1, None)
+        for i in range(4): pane(body, f, [(-29.4-i*.62, 5.5), (-29.72-i*.62, 5.5), (-29.78-i*.62, 7.1), (-29.46-i*.62, 7.1)], 'black', .08, None)
+        # Světla v kapotě za krytem, výklopné lampy, směrovky
+        pane(body, 'top', [(8.3, s*4.7), (6.9, s*7.3), (4.9, s*7.55), (6.1, s*4.6)], 'dark', .3, 'black', .07); pane(body, 'top', [(7.7, s*5.0), (6.9, s*6.6), (6.1, s*6.6), (6.7, s*4.95)], 'lamp', .2, None, off=.11)
+        pane(body, f, [(5.4, 3.55), (3.8, 3.75), (3.8, 4.0), (5.4, 3.85)], 'amber', .08, None, off=.1); seam(body, 'top', [(4.3, s*4.7), (4.3, s*7.0), (2.1, s*7.1), (2.1, s*4.5), (4.3, s*4.7)])
+        pane(body, 'top', [(.5, s*2.3), (.5, s*3.3), (-.3, s*3.0)], 'black', .1, None, off=.08)
+        pane(body, 'front', [(s*5.0, 2.2), (s*7.0, 2.25), (s*7.0, 3.05), (s*5.0, 3.1)], 'black', .25, 'paint', .08)
+        for y, m in ((5.9, 'tail'), (7.55, 'amber')): disc(body, 'rear', s*y, 6.65, .78, m, 'black', .2)
+        disc(body, 'rear', s*7.55, 6.65, .3, 'white', None, .26); pane(body, 'rear', [(s*6.6, 3.0), (s*8.0, 3.0), (s*8.0, 3.7), (s*6.6, 3.7)], 'tail', .1, 'black', .06)
+        # Křídlo přes celou šířku vyrůstá z blatníků
+        loft('fin', [[Vector((x0+(x1-x0)*a, s*y, z)) for a, y in [(0, yo-.15), (0, yi+.1), (.5, yi), (1, yi+.12), (1, yo-.2), (.5, yo)]] for z, x0, x1, yi, yo in [(7.4, -27.6, -32.9, 8.2, 9.15), (8.5, -28.2, -32.9, 8.0, 8.95), (9.8, -29.0, -32.9, 7.85, 8.7), (11.0, -29.3, -32.8, 7.75, 8.5), (11.35, -29.5, -32.7, 7.8, 8.3)]], 'paint', 1, endcrease=.5)
+        m = onto(cab, f, -5.3, 8.2); tube('mstem', [m, m+Vector((.1, s*.7, .25))], .2, 'paint', 8); ball('mir', tuple(m+Vector((.1, s*1.25, .5))), (.8, .75, .55), 'paint', 18)
+        decal(body, 'door', (-9.3, s*9.1, 5.6), (-s, 0, 0), (0, 0, 1), 3.1, 3.1, 'decal:roundel', round_=True); lip(body, 0, 3.15, 3.5, s, -14, 194, .09); lip(body, -24.5, 3.3, 3.7, s, -14, 194, .09)
+        tube('wiper', [onto(cab, 'front', .3, 8.35, .1), onto(cab, 'front', -3.0, 8.9, .1)], .06, 'black', 5) if s > 0 else None
+    # Černá výplň zádě a čelní otvor chladiče
+    pane(body, 'rear', [(-8.6, 5.4), (8.6, 5.4), (8.5, 7.85), (-8.5, 7.85)], 'black', .5, 'paint', .1, .03); pane(body, 'front', [(-4.2, 2.3), (4.2, 2.3), (4.4, 3.15), (-4.4, 3.15)], 'black', .35, 'paint', .08); sym(side)
+    seam(body, 'rear', [(-9.0, 4.7), (9.0, 4.7)], .12, 'black', .03)
+    sheet('wing', 26, 5, lambda a, b: (-29.7-b*2.9, (a*2-1)*8.1, 11.05+b*.12+.18*math.sin(b*3.14)), 'paint', .3)
+    F = [(4.6, 9.0), (6.4, 8.5), (8.3, 6.6), (9.3, 3.4), (9.5, 0)]; wrap('lipf', F, [(-1.0, 1.95), (-.05, 1.9), (.15, 1.6), (.1, 1.35), (-1.0, 1.35)], 'black'); wrap('line', [(6.6, 8.75), (8.2, 7.4), (9.2, 4.0), (9.42, 0)], [(-.2, 3.62), (.04, 3.58), (.04, 3.4), (-.2, 3.36)], 'black', 5)
+    box('exhb', (-32.6, 0, 3.0), (1.1, 3.0, 1.0), 'black', .3); [lathe('tip', [(0, -.04), (.22, -.04), (.33, 0), (.33, .5)], (-33.25, y, 3.0), 'chrome', 16, 'X') for y in (-.85, 0, .85)]
+    box('platef', (-33.05, 0, 6.6), (.12, 3.4, 1.0), 'dark', .04); decal(body, 'hood', (4.0, 0, 7), (0, 1, 0), (-1, 0, 0), 3.4, 3.4, 'decal:roundel', round_=True)
+    wheel('wf', 3.15, 2.4, 'five'); wheel('wr', 3.3, 3.4, 'five')
+    return dict(scale=1.22, wheels=[['wf', 0, 7.85, 3.15], ['wf', 0, -7.85, 3.15], ['wr', -24.5, 7.95, 3.3], ['wr', -24.5, -7.95, 3.3]])
+
 # ---------- barvy: [hex, třída] – l = lak, m = mat, k = kov, s = sklo, e = svítí ----------
 BASE = dict(seat=['#8e1b1b', 'm'], black=['#15181d', 'm'], dark=['#20242b', 'l'], rubber=['#1b1c1f', 'm'], chrome=['#e4e9ee', 'k'], metal=['#8b939c', 'k'], white=['#f6f4ea', 'l'], rim=['#d5d9de', 'k'], glass=['#d6ecff', 's'], clearrim=['#e8f4ff', 'l'], window=['#1a2733', 'g'],
             visor=['#11151b', 'g'], helmet=['#f6f4ea', 'l'], suit=['#eceae0', 'm'], tail=['#e01020', 'e'], lamp=['#fff6d8', 'e'], amber=['#ff9a1a', 'l'], accent=['#ffd21a', 'l'], mark=['#ffd21a', 'm'], cover=['#17191e', 'l'], paint=['#cc0000', 'l'])
@@ -973,6 +1421,13 @@ CARS = [
     ('beetle', 'VW Beetle', beetle, dict(paint=['#4fb09c', 'l']), dict(num='62', name='BROUK', ink='#ffffff')),
     ('p917', 'Porsche 917', p917, dict(paint=['#8fc6e0', 'l'], accent=['#f0701c', 'l'], rim=['#969ca4', 'k'], metal=['#a9adb3', 'k']), dict(num='20', name='917', ink='#14171c')),
     ('gt40', 'Ford GT40', gt40, dict(paint=['#f1f2ee', 'l'], accent=['#173f94', 'l']), dict(num='6', name='GT40', ink='#14171c')),
+    ('countach', 'Lamborghini Countach', countach, dict(paint=['#d3121c', 'l']), dict(num='5', name='COUNTACH', ink='#ffffff')),
+    ('veyron', 'Bugatti Veyron', veyron, dict(paint=['#1658c8', 'l'], accent=['#10172c', 'l']), dict(num='16', name='VEYRON', ink='#ffffff')),
+    ('t603', 'Tatra 603', t603, dict(paint=['#7a1226', 'l'], white=['#ecd9a6', 'l']), dict(num='3', name='TATRA', ink='#ffffff')),
+    ('f500', 'Fiat 500', f500, dict(paint=['#f0dc9c', 'l']), dict(num='50', name='FIAT 500', ink='#14171c')),
+    ('s130', 'Škoda 130 RS', s130, dict(paint=['#f4f4ef', 'l'], blue=['#1f49b0', 'l'], red=['#8e2219', 'l'], orange=['#e0641c', 'l'], rim=['#c3a62c', 'k']), dict(num='41', name='130 RS', ink='#14171c')),
+    ('f40', 'Ferrari F40', f40, dict(paint=['#d8101c', 'l']), dict(num='40', name='F40', ink='#ffffff')),
+    ('l72', 'Lotus 72', l72, dict(paint=['#15161a', 'l'], gold=['#d1a746', 'l'], rim=['#cfa444', 'k'], helmet=['#c81e28', 'l'], suit=['#e9e6da', 'm']), dict(num='8', name='LOTUS 72', ink='#14171c')),
 ]
 
 # ---------- export ----------
@@ -980,13 +1435,8 @@ def lin(h): c = [int(h[i:i+2], 16)/255 for i in (1, 3, 5)]; return [x/12.92 if x
 def finish(p):
     """Hotová síť dílu a materiál každé plošky; výsledek se pamatuje pro export i náhled."""
     if 'done' in p: return p['done']
-    import bmesh
-    me = evalmesh(p['o'])
-    if p.get('split'):
-        bm = bmesh.new(); bm.from_mesh(me)
-        for co, no in p['split']: bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=co, plane_no=no, dist=.0005)
-        bm.to_mesh(me); bm.free()
-    me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(38)); me.calc_loop_triangles()
+    me = evalmesh(p['o']); bisect(me, p.get('split', []))
+    me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(p.get('sharp', 38))); me.calc_loop_triangles()
     cuts = [(c, BVHTree.FromObject(c, bpy.context.evaluated_depsgraph_get())) for c in p.get('cuts', [])]; cm = {q['o'].name: q['m'] for q in parts if q.get('skip')}; mats = []
     for f in me.polygons:
         m = p['m'](f.center) if callable(p['m']) else p['m']
@@ -999,21 +1449,49 @@ def split(o, *planes):
     """Barevná hranice z = a + b·x (nebo svislá x = a, když b je None)."""
     for p in parts:
         if p['o'] is o: p['split'] = [((a, 0, 0), (1, 0, 0)) if b is None else ((0, 0, a), (-b, 0, 1)) for a, b in planes]
+def shut(p, me):
+    """Je z dílu vidět jen vnější strana? Platí pro uzavřená tělesa a pro okna položená na karoserii; hra pak nekreslí vnitřek."""
+    if p['o'].name.startswith(('win', 'str')): return True
+    E = {}
+    for f in me.polygons:
+        for e in f.edge_keys: E[e] = E.get(e, 0)+1
+    v = me.vertices; return all(n == 2 for n in E.values()) and sum(v[t.vertices[0]].co.dot(v[t.vertices[1]].co.cross(v[t.vertices[2]].co)) for t in me.loop_triangles) > 0
 def collect(info):
     """Vyhodnotí modifikátory, spojí díly podle uzlu a materiálu."""
     out = {}; bpy.context.view_layer.update(); sc = info['scale']
     for p in parts:
         if p.get('skip'): continue
         me, mats = finish(p); uv = me.uv_layers[0].data if len(me.uv_layers) else None; cn = [Vector(n.vector) for n in me.corner_normals]
+        c = shut(p, me)
         for t in me.loop_triangles:
-            g = out.setdefault((p['node'], mats[t.polygon_index]), dict(v={}, P=[], N=[], U=[], I=[]))
+            g = out.setdefault((p['node'], mats[t.polygon_index], c), dict(v={}, P=[], N=[], U=[], I=[]))
             for li in t.loops:
                 v = me.vertices[me.loops[li].vertex_index].co; n = cn[li]; u = tuple(uv[li].uv) if uv else (0, 0)
                 q = (round(v.x*sc*300), round(v.z*sc*300), round(-v.y*sc*300)); w = (round(n.x*127), round(n.z*127), round(-n.y*127)); key = (q, tuple(int(a/6) for a in w), round(u[0]*500), round(u[1]*500))
                 if key not in g['v']: g['v'][key] = len(g['P']); g['P'].append(q); g['N'].append(w); g['U'].append(u)
                 g['I'].append(g['v'][key])
     return out
-b64 = lambda a, t: base64.b64encode(np.array(a, dtype=t).tobytes()).decode()
+# Úsporný zápis čísel do textu: jeden znak pro malé hodnoty, dva až čtyři pro větší. Vrcholy se seřadí podle prvního použití
+# a ukládají se jen rozdíly proti předchozímu, takže se soubor po síti dobře stlačí. Čte to funkce geometry() v index.html.
+SIGNS = [chr(c) for c in range(32, 127) if c not in (34, 92)]
+def num(v):
+    if v < 76: return SIGNS[v]
+    v -= 76
+    if v < 16*93: return SIGNS[76+v//93] + SIGNS[v % 93]
+    v -= 16*93; return SIGNS[92] + SIGNS[v//8649] + SIGNS[v//93 % 93] + SIGNS[v % 93]
+def steps(rows):
+    out = []
+    for c in zip(*rows):
+        o = 0
+        for v in c: d = int(v)-o; o = int(v); out.append(num(2*d if d >= 0 else -2*d-1))
+    return ''.join(out)
+def pack(g, uv):
+    seat, order, I, top = {}, [], [], 0
+    for x in g['I']:
+        if x not in seat: seat[x] = len(order); order.append(x)
+        m = seat[x]; I.append(num(top-m)); top += m == top
+    pick = lambda k: [g[k][x] for x in order]
+    return dict(p=steps(pick('P')), k=steps(pick('N')), i=''.join(I), **({'u': steps([[min(65535, max(0, int(q*65535))) for q in u] for u in pick('U')])} if uv else {}))
 
 def shot(cid, pal):
     import mathutils
@@ -1032,8 +1510,8 @@ def shot(cid, pal):
         places = [(Vector((0, 0, 0)), 1)] if p['node'] == 'body' else [(Vector(w[1:]), 1 if w[2] > 0 else -1) for w in info['wheels'] if w[0] == p['node']]
         for v, s in places: q = bpy.data.objects.new('r', me); q.location = v; q.rotation_euler = (0, 0, 0 if s > 0 else math.pi); sc.collection.objects.link(q); q['tmp'] = 1
         o.hide_render = True
-    for n, d in [q for q in (('a', (1.0, -1.15, .75)), ('b', (-1.1, -1.0, .8)), ('c', (0, -1.6, .12)), ('d', (.02, -.01, 1.6))) if q[0] in os.environ.get('VIEWS', 'abcd')]:
-        t = Vector((-14 if cid not in ('mini',) else -10, 0, 4)); cam = sc.camera; cam.location = t + Vector(d).normalized()*88; cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 62 if cid != 'mini' else 85
+    for n, d in [q for q in (('a', (1.0, -1.15, .75)), ('b', (-1.1, -1.0, .8)), ('c', (0, -1.6, .12)), ('d', (.02, -.01, 1.6)), ('e', (-1.6, .001, .3)), ('f', (1.6, .001, .3)), ('g', (1.0, -.95, .22)), ('h', (-1.0, -1.0, .24))) if q[0] in os.environ.get('VIEWS', 'abcd')]:
+        t = Vector((-14 if cid not in ('mini',) else -10, 0, 4)); cam = sc.camera; cam.location = t + Vector(d).normalized()*88; cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 52 if cid == 't603' else 62 if cid != 'mini' else 85
         sc.render.filepath = os.path.join(SHOTS, f'{cid}_{n}.png'); bpy.ops.render.render(write_still=True)
     for o in [o for o in bpy.data.objects if o.get('tmp')]: bpy.data.objects.remove(o)
 
@@ -1051,8 +1529,8 @@ data = {}; keep = []
 for k, (cid, title, fn, pal, txt) in enumerate(CARS):
     if ONLY and cid not in ONLY: continue
     parts.clear(); info = fn(); SHOTINFO = info; pal = {**BASE, **pal}; res = collect(info); tris = sum(len(g['I'])//3 for g in res.values())
-    data[cid] = dict(title=title, txt=txt, wheels=[[w[0]] + [round(w[1]*info['scale'], 3), round(w[3]*info['scale'], 3), round(-w[2]*info['scale'], 3)] for w in info['wheels']], colors={m: pal.get(m, ['#ffffff', 'd']) for _, m in res},
-                     parts=[dict(n=n, m=m, p=b64(g['P'], np.int16), k=b64(g['N'], np.int8), i=b64(g['I'], np.uint16 if len(g['P']) < 65536 else np.uint32), **({'u': b64(np.clip(np.array(g['U'])*65535, 0, 65535), np.uint16)} if m.startswith('decal') else {})) for (n, m), g in res.items()])
+    data[cid] = dict(title=title, txt=txt, wheels=[[w[0]] + [round(w[1]*info['scale'], 3), round(w[3]*info['scale'], 3), round(-w[2]*info['scale'], 3)] for w in info['wheels']], colors={m: pal.get(m, ['#ffffff', 'd']) for _, m, _ in res},
+                     parts=[dict(n=n, m=m, **({'c': 1} if c else {}), **pack(g, m.startswith('decal'))) for (n, m, c), g in res.items() if not m.startswith('decal') or m[6:] in ('roundel', 'num')])
     ext = [v for g in res.values() for v in g['P']] ; print(f'{cid}: {tris} trojúhelníků, x {min(v[0] for v in ext)/300:.1f}..{max(v[0] for v in ext)/300:.1f}, výška {max(v[1] for v in ext)/300:.1f}, šířka {max(abs(v[2]) for v in ext)/150:.1f}, dílů {len(res)}')
     if SHOTS: shot(cid, pal)
     c = bpy.data.collections.new(title); sc.collection.children.link(c)
