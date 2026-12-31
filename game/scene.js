@@ -1,7 +1,7 @@
 /* ---------- 3D scene ----------
    The track is computed in the plane (x, y); in the scene X = x, Z = y and Y points up. */
 const LEG = 0xd3ccbb; // the track supports are off-white
-const cv = $('cv'), BASE = 5, DECK = 58, ROOF = 46, RAMP = 230, VIEWS = ['Whole track', 'Chase', 'Onboard'];
+const cv = $('cv'), BASE = 5, EDGE = 4 /* the side of the track, slightly sloping so that cars slide off it */, DECK = 58, ROOF = 46, RAMP = 230, VIEWS = ['Whole track', 'Chase', 'Onboard'];
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 let R, scene, sun, hemi, world, big, smoke, ratio = 1, night = false, carM = [], rings = [], cams = [], lampM = [], view = {w: 1, h: 1}, over = {yaw: 0, d: 1500, t: null};
@@ -56,19 +56,19 @@ function F0(s, o, lift = 0) { // a point on the track surface: s along, o across
   const m = look(T.sl, s);
   return V(a.x - Math.sin(a.h) * o - W / 2, BASE + look(T.up, s) + HALF * Math.abs(m) + m * o + lift, a.y + Math.cos(a.h) * o - H / 2);
 }
-// Surface height under the point (x, y): lawn, curb, road, banking or bridge. Only what the car is above counts.
+// Surface height under the point (x, y): lawn, road, banking or bridge. Only what the car is above counts.
 function under(x, y, z, front, list = T.line) { // front = the car fell off a wall, so it is always in front of the tilted track, never under it
   let top = 0;
   for (const q of list) {
     const dx = x - q.x, dy = y - q.y; if (dx * dx + dy * dy > (HALF + 16) ** 2) continue;
     if (q.gap) continue;
     if (q.roof) { const e = Math.abs(dy * Math.cos(q.h) - dx * Math.sin(q.h)) / (HALF + 8), h = BASE + ROOF + 3; if (e < 1 && z > BASE + (ROOF + 3) * Math.sqrt(1 - e * e) - 4) { top = Math.max(top, h - (ROOF + 3) * (1 - Math.sqrt(1 - e * e))); continue; } } // on top of the tunnel
-    const c = Math.cos(q.h), s = Math.sin(q.h), o = dy * c - dx * s, a = Math.abs(o) + HALF - wide(q.s, HALF); if (Math.abs(dx * c + dy * s) > 4 || a > HALF + 11) continue;
+    const c = Math.cos(q.h), s = Math.sin(q.h), o = dy * c - dx * s, a = Math.abs(o) + HALF - wide(q.s, HALF); if (Math.abs(dx * c + dy * s) > 4 || a > HALF + EDGE) continue;
     if (q.br) { const {E, U} = q.br, h = BASE + q.br.z + o * E[1] / Math.max(.3, E[2]); if (U[1] > .5 && a < HALF * E[2] && h <= z + 9 && h > top) top = h; continue; }
     if (q.lp !== undefined) { const w = q.lp * 2 * Math.PI, e = q.hm ? q.hm.z : Math.cos(w) > .3 ? q.z : 99, h = BASE + e; if (e < 45 && a < HALF && h <= z + 9 && h > top) top = h; continue; } // the loop spreads out
     const ro = T.walls.length ? T.roll(q.s) : 0; if (ro) { const c = Math.cos(ro), h = BASE + HALF * Math.abs(Math.sin(ro)) + o * Math.tan(ro); if (Math.abs(ro) < .9 && a < HALF * c && (front || h <= z + 15) && h > top) top = h; continue; }
     const m = look(T.sl, q.s), up = look(T.up, q.s); if (a > HALF && (up > 1 || Math.abs(m) > .05)) continue;
-    const h = a > HALF ? (BASE + 1) * (1 - (a - HALF) / 11) : BASE + up + HALF * Math.abs(m) + m * o; if (h <= z + 9 && h > top) top = h;
+    const h = a > HALF ? BASE * (1 - (a - HALF) / EDGE) : BASE + up + HALF * Math.abs(m) + m * o; if (h <= z + 9 && h > top) top = h;
   }
   return top;
 }

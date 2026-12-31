@@ -169,7 +169,6 @@ function build() {
   skin.bodyReal ??= twin(skin.body, real(0x272d35, .3)); skin.plainReal ??= twin(M(0xffffff), real(0xffffff, .4));
   skin.flat ??= mat(0x20252d, {shininess: 40, userData: {only: 'comic'}}); skin.hollow ??= real(0x2c333c, .55); skin.hollow.userData.only = 'real';
   skin.rail ??= std(0xffffff, .45, {roughness: .4, map: tex(64, 128, (c, w, h) => { c.fillStyle = '#f7fafc'; c.fillRect(0, 0, w, h); c.fillStyle = '#d9102b'; c.fillRect(0, 0, w, h / 2); })});
-  skin.curb ??= std(0xffffff, .4, {roughness: .5, map: tex(16, 128, (c, w, h) => { c.fillStyle = '#fbfcfd'; c.fillRect(0, 0, w, h); c.fillStyle = '#d9102b'; c.fillRect(0, 0, w, h / 2); c.fillStyle = '#0003'; c.fillRect(0, 0, w, 3); c.fillRect(0, h / 2, w, 3); })});
   const wrap = s => (s % T.L + T.L) % T.L, holes = T.cross.filter(q => q.level).flatMap(q => [q.under, q.bridge]).map(s => [wrap(s) - HALF, wrap(s) + HALF]).concat(T.gap ? [[T.gap.a, T.gap.b]] : []), road = cutOut([[0, T.L]], holes), glass = g => [g.d + g.len * DROP.ease * .75, g.d + g.len * (1 - DROP.ease * .75)], airy = [...T.loops.map(glass), ...T.barrels.map(g => [turnAt(g, .22), turnAt(g, .78)])], solid = cutOut(road, airy);
   // Joints between the pieces, none right next to a crossroads or a gap; those begin and end with a joint of their own.
   const q = SLOT, joints = [...Array(Math.round(T.L / unit)).keys()].map(i => i * unit).filter(s => !holes.some(([a, b]) => s > a - 8 && s < b + 8)), ends = [...joints.flatMap(s => [[s, 1], [s || T.L, -1]]), ...holes.flatMap(([a, b]) => [[a, -1], [b, 1]])], tip = GAP + CUT;
@@ -195,16 +194,13 @@ function build() {
     skin.clear ??= new THREE.MeshPhongMaterial({color: 0x2e3d4d, transparent: true, opacity: .62, depthWrite: false, shininess: 90, specular: 0x4a5562});
     sweep([[[HALF, -5], [-HALF, -5]]], [[a, b]], skin.clear); sweep([[[HALF, -2], [-HALF, -2]]], [[a, b]], skin.shade, {cast: true}); // the road itself casts a shadow
   }
-  // A corner leading to or from a bridge has a barrier along its whole length and no curbs, they would hang in the air.
+  // A corner leading to or from a bridge has a barrier along its whole length.
   const climb = new Set(T.seg.filter(g => g.k && !g.b && !g.w && [...Array(21).keys()].some(i => look(T.up, g.s - T.s0 + g.len * i / 20) > 3))), rise = [...climb].map(g => [wrap(g.s - T.s0), g.len]), inRise = s => rise.some(([a, l]) => wrap(s - a) < l);
   const railed = (s, o) => { const a = T.at(s); return a.lp === undefined && Math.abs(T.roll(s)) < .15 && a.k * o < 0 && (look(T.sl, s) * o > .1 || look(T.up, s) > 20 || inRise(s)); }; // is there a barrier on side o?
   // Connectors of the pieces at the sides; under a barrier they cannot be seen, so they are not drawn.
   // They are moulded from soft white plastic, so everything on them is rounded: a pad with a raised grip.
   G.clip ??= pillow(13, 3.3, 3, 1.3); G.grip ??= pillow(7.4, 1.5, 1.6, .7); skin.soft ??= mat(0xf4f7fa, {shininess: 9, specular: 0x23272d}); skin.softReal ??= twin(skin.soft, real(0xf4f7fa, .4, {roughness: .58}));
   for (const s of joints) if (T.at(s).lp === undefined) for (const o of [-1, 1]) { if ([-8, 0, 8].some(d => railed(s + d, o))) continue; const m = basis(s, o * (HALF + .8)).m; put3(G.clip, skin.soft, 0, -3.3, 0, 1, 1, 1, null, m); put3(G.grip, skin.soft, 0, -2.9, o * 1.2, 1, 1, 1, null, m); }
-  // Raised curbs in corners without banking.
-  const kerb = [[HALF - .1, -SIDE - .1], [HALF + 1, 1], [HALF + 4, 1.2], [HALF + 11, -3.9], [HALF + 11.4, -5]];
-  for (const g of T.seg) if (g.k && !g.b && !g.w && !climb.has(g)) { const a = g.s - T.s0, paint = {unit: g.len / Math.round(g.len / 34), from: a}, side = [...kerb, [HALF - .1, -5]]; sweep([kerb, flip(kerb, -1)], [[a, a + g.len]], skin.curb, paint); caps([side, flip(side, -1)], [[a, a + g.len]], skin.curb, paint); }
   // Barriers only on the outer side of bankings and of corners high above the ground: sheet metal with two lengthwise ribs (cross-section ===U===U===), a handrail and posts.
   T.guard = []; // what a flying car hits, on = its material (MATERIALS in sound.js), a barrier when it is missing
   const sheet = (x, w) => [3.4, 8.8].flatMap(m => [-1, -.93, -.75, -.4, 0, .4, .75, .93, 1].map(k => [x + .95 * Math.sqrt(1 - k ** 4), m + k * w])), foot = [[HALF - .2, -SIDE], [HALF + .3, -SIDE]];
