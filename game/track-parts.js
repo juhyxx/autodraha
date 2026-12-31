@@ -155,7 +155,7 @@ function build() {
   const kerb = [[HALF - .1, -.6], [HALF + 1, 1], [HALF + 4, 1.2], [HALF + 11, -3.9], [HALF + 11.4, -5]];
   for (const g of T.seg) if (g.k && !g.b && !g.w && !climb.has(g)) { const a = g.s - T.s0, paint = {unit: g.len / Math.round(g.len / 34), from: a}, side = [...kerb, [HALF - .1, -5]]; sweep([kerb, flip(kerb, -1)], [[a, a + g.len]], skin.curb, paint); caps([side, flip(side, -1)], [[a, a + g.len]], skin.curb, paint); }
   // Barriers only on the outer side of bankings and of corners high above the ground: sheet metal with two lengthwise ribs (cross-section ===U===U===), a handrail and posts.
-  T.guard = []; // what a flying car hits
+  T.guard = []; // what a flying car hits, on = its material (MATERIALS in sound.js), a barrier when it is missing
   const sheet = (x, w) => [3.4, 8.8].flatMap(m => [-1, -.93, -.75, -.4, 0, .4, .75, .93, 1].map(k => [x + .95 * Math.sqrt(1 - k ** 4), m + k * w])), foot = [[HALF - .2, -1], [HALF + .3, -1]];
   const wall = [[[HALF + .3, -1], ...sheet(HALF + .3, 1.5), [HALF + .3, 12]], [[HALF + .6, 12], ...sheet(HALF + .6, 1.8).reverse(), [HALF + .6, -5]]], grip = bar4(HALF, HALF + 1.2, 11.9, 12.9);
   for (const o of [-1, 1]) {
@@ -174,7 +174,7 @@ function build() {
   T.barrels.forEach(cage);
   // Wall ride: slanted struts hold it from behind, and flying cars hit it from the front.
   for (const w of T.walls) {
-    for (let s = w.a - 240; s <= w.b + 240; s += 6) if (Math.abs(T.roll(s)) > .9) { const p = T.pos(s, 0); T.guard.push({x: p.x, y: p.y, nx: -Math.sin(p.h), ny: Math.cos(p.h), in: w.dir, top: HALF * 2 + 12}); }
+    for (let s = w.a - 240; s <= w.b + 240; s += 6) if (Math.abs(T.roll(s)) > .9) { const p = T.pos(s, 0); T.guard.push({x: p.x, y: p.y, nx: -Math.sin(p.h), ny: Math.cos(p.h), in: w.dir, top: HALF * 2 + 12, on: 'road'}); }
     for (let i = 0, a = w.a - 110, n = Math.round((w.b - w.a + 220) / 62); i <= n; i++) {
       const s = a + (w.b - w.a + 220) * i / n, q = Math.abs(Math.sin(T.roll(s))), g = T.pos(s, -w.dir * (14 + HALF * .95)), foot = V(g.x - W / 2, 3, g.y - H / 2), hi = F(s, -w.dir * (HALF - 8), -6), mid = F(s, 0, -6), low = F(s, w.dir * (HALF - 5), -6); if (q < .8) continue;
       beam(foot, hi, M(LEG), 5, 5); beam(foot, mid, M(LEG), 3, 3); beam(foot, low, M(LEG), 3, 3); beam(low, hi, M(LEG), 4, 4); put3(G.cyl, M(LEG), foot.x, 1.5, foot.z, 11, 3, 11);
@@ -237,7 +237,7 @@ function hammerhead(g) { // scaffolding behind the vertical turn
   }
   for (let i = 1; i < posts.length; i++) { const [a, p] = posts[i - 1], [b, q] = posts[i]; beam(P(back, z0, a), P(back, z0, b), leg, 4, 4); beam(P(back, p, a), P(back, q, b), leg, 4, 4); beam(P(back, 12, i % 2 ? a : b), P(back, z0, i % 2 ? b : a), leg, 2.4); }
   // A fallen car slides from the ramp to the flat, it never stays inside the track.
-  const co = Math.cos(g.h), si = Math.sin(g.h); for (let z = -HALF - 24; z <= 2 * g.rt + HALF + 24; z += 6) { const f = g.rb * .3, n = z * g.dir; T.guard.push({x: g.ax + co * f - si * n, y: g.ay + si * f + co * n, nx: -co, ny: -si, in: 1, top: g.rb + 10}); }
+  const co = Math.cos(g.h), si = Math.sin(g.h); for (let z = -HALF - 24; z <= 2 * g.rt + HALF + 24; z += 6) { const f = g.rb * .3, n = z * g.dir; T.guard.push({x: g.ax + co * f - si * n, y: g.ay + si * f + co * n, nx: -co, ny: -si, in: 1, top: g.rb + 10, on: 'road'}); }
 }
 function brink(g) { // both edges of the gap: a closed end of the track above a striped board that a car which falls short runs into; it reaches the ground or hangs under a high track
   caps([[[HALF, -5], [-HALF, -5], [-HALF, 0], [HALF, 0]]], [[g.b, g.a]], skin.body);
@@ -245,7 +245,7 @@ function brink(g) { // both edges of the gap: a closed end of the track above a 
   for (const [s, d] of [[g.a, 1], [g.b, -1]]) {
     const p = F(s, 0), h = T.at(s).h, c = Math.cos(h), i = Math.sin(h), top = p.y - 5, high = Math.min(top, 38), mid = top - high / 2, m = new THREE.Matrix4().makeRotationY(-h).setPosition(p.x, 0, p.z);
     put3(G.box, M(LEG), -d * 3, mid, 0, 4, high, HALF * 2 - 4, null, m); put3(G.plane, skin.stripes, -d * .9, mid, 0, HALF * 2 - 8, high - 5, 1, turn(0, d * Math.PI / 2, 0), m);
-    for (let o = -HALF; o <= HALF; o += 6) T.guard.push({x: p.x + W / 2 - i * o, y: p.z + H / 2 + c * o, nx: c * d, ny: i * d, in: 1, low: top - high, top: p.y - 2});
+    for (let o = -HALF; o <= HALF; o += 6) T.guard.push({x: p.x + W / 2 - i * o, y: p.z + H / 2 + c * o, nx: c * d, ny: i * d, in: 1, low: top - high, top: p.y - 2, on: 'board'});
   }
 }
 function pipe(g) { // tunnel: a low tube of corrugated metal over the track
@@ -266,7 +266,7 @@ function pipe(g) { // tunnel: a low tube of corrugated metal over the track
     const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); f.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); f.setIndex(I); f.computeVertexNormals(); const w = new THREE.Mesh(f, m); w.castShadow = out; w.receiveShadow = true; world.add(w);
   }
   sweep([[[-HALF - 4.9, .75], [HALF + 4.9, .75]]], at, skin.gloom, far); caps([[...shell, ...lining]], at, skin.pipe, far);
-  for (let s = g.d + 3; s < g.d + g.len; s += 6) for (const o of [-1, 1]) { const q = T.pos(s, o * (HALF + 5)); T.guard.push({x: q.x, y: q.y, nx: -Math.sin(q.h), ny: Math.cos(q.h), top: BASE + ROOF * .7, metal: true}); }
+  for (let s = g.d + 3; s < g.d + g.len; s += 6) for (const o of [-1, 1]) { const q = T.pos(s, o * (HALF + 5)); T.guard.push({x: q.x, y: q.y, nx: -Math.sin(q.h), ny: Math.cos(q.h), top: BASE + ROOF * .7, on: 'metal'}); }
 }
 const turnAt = (g, turn) => { let a = 0, b = g.len; for (let i = 0; i < 24; i++) { const c = (a + b) / 2; if (T.at(g.d + c).br?.turn < turn) a = c; else b = c; } return g.d + a; }; // where a barrel roll has done the given part of its turn
 function cage(g) { // hoops that carry the barrel roll, joined by three bars; the lower parts stand on simple posts

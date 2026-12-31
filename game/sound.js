@@ -78,7 +78,7 @@ function drive(e, i, t, dt, x) {
   set(e.src.playbackRate, e.rpm / 2400 * e.tone * (1 + (Math.random() - .5) * .03 * (1 - r)), .02);
   set(e.lp.frequency, (420 + e.rpm * .28 + x.u * (1300 + e.rpm * .6)) * (.62 + .8 * e.open)); set(e.g.gain, x.air ? 0 : x.vol * (1.12 - .12 * e.open) * (.4 + .6 * x.u) * (.42 + .58 * r) * (t < e.cut ? .3 : 1), .025);
   set(e.sg.gain, x.air ? 0 : x.vol * 1.15 * smooth((x.slip - .03) / .36) * clamp(x.v / 160, 0, 1), .035); set(e.sq.playbackRate, .88 + i * .05 + x.slip * .2, .05);
-  set(e.rg.gain, x.air ? x.vol * .5 * clamp((x.rub - 25) / 380, 0, 1) : x.vol * .3 * (x.v / 640) ** 1.6); set(e.rf.frequency, x.air ? {wall: 1300, grass: 420, metal: 880}[x.on] || 850 : 350 + x.v * 1.5); set(e.pan.pan, x.pan, .06);
+  set(e.rg.gain, x.air ? x.vol * .5 * clamp((x.rub - 25) / 380, 0, 1) : x.vol * .3 * (x.v / 640) ** 1.6); set(e.rf.frequency, x.air ? (MATERIALS[x.on] || MATERIALS.road).rub : 350 + x.v * 1.5); set(e.pan.pan, x.pan, .06);
   set(e.send.gain, x.tube || 0, .04); if (x.tube > .5 !== e.inside) { e.inside = !e.inside; if (x.v > 120) burst(t, x.vol * .9 * Math.min(1, x.v / 520), .13, e.inside ? 210 : 330, e.pan); } // a whoosh of air at both mouths of the tunnel
   // When the throttle is released at high revs, the exhaust pops.
   if (x.u > .85) e.hot = true;
@@ -92,23 +92,24 @@ function burst(t, vol, len, f, to) { // a short noise burst
 function boom(t, vol, len, from, to, out) { // a deep thump with a falling tone
   const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len * .75); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + .01);
 }
-function smash(i, t, force) { // crash: a rumble and a crunch, no high tones
-  const to = eng[i].pan; boom(t, 1.1 * force, .3, 150, 38, to); burst(t, 1.7 * force, .12, 900, to); burst(t + .02, .9 * force, .18, 2600, to);
-}
-function clang(t, f, to) { // a blow on a large sheet of metal: low tones that do not fit together, the higher the shorter, and the crunch of the impact; nothing above 1 kHz, so it bangs and does not tinkle
-  const tune = .94 + Math.random() * .12; for (const [hz, a, len] of [[128, .34, .6], [207, .3, .85], [318, .36, .95], [461, .4, .85], [655, .36, .65], [905, .22, .4]]) {
-    const o = ac.createOscillator(), g = ac.createGain(), end = t + len * (.55 + .45 * f); o.type = 'triangle'; o.frequency.setValueAtTime(hz * tune * 1.05, t); o.frequency.exponentialRampToValueAtTime(hz * tune, t + .05);
+// What a flying car can hit. Every material has its own sound: vol = balances how loud the materials are against each other, thump = [strength, length, from Hz, to Hz], tones = [Hz, strength, length] of the body that resonates,
+// noise = [delay, strength, length, Hz] of the crunch, rub = tone of scraping along it. Everything is dull, high tones would tinkle.
+const MATERIALS = {
+  grass: {vol: 1.7, thump: [1, .17, 105, 42], noise: [[0, 1.3, .07, 310], [.01, .14, .1, 1500]], rub: 420}, // a soft thud and a rustle
+  road: {vol: 2.3, thump: [.5, .09, 170, 80], tones: [[236, .3, .11], [388, .2, .08]], noise: [[0, 1.1, .03, 900]], rub: 850}, // a hollow plastic slab
+  rail: {vol: 1.4, thump: [.4, .1, 190, 95], tones: [[287, .22, .3], [433, .24, .26], [691, .16, .2]], noise: [[0, 1.2, .04, 780], [.055, .7, .035, 1150], [.1, .45, .035, 980]], rub: 1300}, // a thin sheet that rattles on its posts
+  metal: {vol: .75, tones: [[128, .34, .6], [207, .3, .85], [318, .36, .95], [461, .4, .85], [655, .36, .65], [905, .22, .4]], noise: [[0, 1.5, .04, 720], [.018, .6, .07, 1100]], rub: 880}, // the tunnel booms
+  post: {vol: 1.9, thump: [.7, .07, 260, 150], tones: [[512, .5, .075], [1010, .12, .04]], noise: [[0, .8, .018, 1300]], rub: 700}, // a short knock on a hollow tube
+  board: {vol: 1.6, thump: [.3, .06, 210, 120], tones: [[176, .3, .13]], noise: [[0, 1.9, .05, 800], [.03, .6, .06, 520]], rub: 1000}, // a flat slap
+  car: {vol: 1.7, thump: [.7, .1, 150, 70], tones: [[330, .16, .06]], noise: [[0, 1.2, .03, 1050], [.022, 1.1, .035, 640], [.05, .8, .04, 900], [.085, .5, .05, 520]], rub: 950}, // crunching bodywork
+};
+function touch(i, t, f, on) { // f = strength, 0 to 1
+  const to = eng[i].pan, m = MATERIALS[on] || MATERIALS.road, tune = .94 + Math.random() * .12; f *= m.vol; if (m.thump) { const [a, len, from, low] = m.thump; boom(t, a * f, len, from * tune, low * tune, to); }
+  for (const [hz, a, len] of m.tones || []) {
+    const o = ac.createOscillator(), g = ac.createGain(), end = t + len * (.55 + .45 * f / m.vol); o.type = 'triangle'; o.frequency.setValueAtTime(hz * tune * 1.05, t); o.frequency.exponentialRampToValueAtTime(hz * tune, t + .05);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(a * f, t + .003); g.gain.exponentialRampToValueAtTime(.0001, end); o.connect(g).connect(to); o.start(t); o.stop(end + .01);
   }
-  burst(t, 1.5 * f, .04, 720, to); burst(t + .018, .6 * f, .07, 1100, to);
-}
-// A flying car touches a surface: wall = barrier, post or sign, metal = the tunnel, grass = lawn, otherwise the plastic of the track or another car.
-function touch(i, t, f, on) {
-  const to = eng[i].pan;
-  if (on === 'wall') { boom(t, .6 * f, .11, 200, 90, to); burst(t, 1.3 * f, .045, 620, to); burst(t + .012, .6 * f, .08, 1250, to); if (f > .3) burst(t + .075, .4 * f, .05, 430, to); } // hollow plastic and the ringing of a shaken barrier
-  else if (on === 'metal') clang(t, f, to);
-  else if (on === 'grass') { boom(t, f, .17, 105, 42, to); burst(t, 1.3 * f, .07, 310, to); burst(t + .01, .14 * f, .1, 1500, to); } // a soft thud and the rustle of grass
-  else { boom(t, .4 * f, .07, 160, 75, to); burst(t, f, .035, 850, to); }
+  for (const [wait, a, len, hz] of m.noise) burst(t + wait * (.8 + Math.random() * .4), a * f, len, hz * tune, to);
 }
 //SND-END
 function audio() {
@@ -129,5 +130,4 @@ function hum() {
 function beep(f, len) {
   if (!ac || !save.sound) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len);
 }
-const crash = (i, force = 1) => { if (ac && save.sound) smash(i, ac.currentTime, force); };
-const bounce = (i, v, on) => { if (ac && save.sound && v > 50) touch(i, ac.currentTime, Math.min(1, v / 420) ** .7, on); };
+const bounce = (i, v, on) => { if (ac && save.sound && v > 50) touch(i, ac.currentTime, Math.sqrt(Math.min(1, v / 420)), on); }; // the root keeps the weaker impacts audible

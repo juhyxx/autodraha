@@ -84,7 +84,7 @@ function tumble(c, dt) {
   const add = (r0, n, deep, mf, ms, what) => {
     const f = nose.clone().addScaledVector(n, -nose.dot(n)); if (f.lengthSq() < .01) f.set(n.y, -n.x, 0).lengthSq() < .01 && f.set(1, 0, 0); f.normalize();
     const e = {j: 0, axes: [[n, 0], [f, mf], [n.clone().cross(f), ms]].map(([d, mu]) => { const arm = r0.clone().cross(d), t = inv(arm.clone()); return {d, mu, arm, t, K: 1 + arm.dot(t), j: 0}; })}, vn = v.dot(n) + w.dot(e.axes[0].arm);
-    e.aim = vn < -70 ? -.3 * vn : 0; if (-vn > bang) { bang = -vn; on = what; } if (rub !== 'wall' && rub !== 'metal') rub = what; hits.push(e);
+    e.aim = vn < -70 ? -.3 * vn : 0; if (-vn > bang) { bang = -vn; on = what; } if (!rub || rub === 'grass' || rub === 'road') rub = what; hits.push(e);
   };
   for (const [x, y, z, wheel] of hull(c.i)) {
     const r0 = V(x, y, z).applyQuaternion(q), X = c.fx + r0.x, Y = c.fy + r0.z, Z = c.fz + r0.y, h = under(X, Y, Z, c.front, line), deep = h - Z;
@@ -95,26 +95,26 @@ function tumble(c, dt) {
     let best = null, far = 1e9; for (const g of guard) { const d = (X - g.x) ** 2 + (Y - g.y) ** 2; if (d < far && Z < g.top && Z > (g.low || 0) - 3) { far = d; best = g; } }
     if (best) {
       const e = best.in || Math.sign((c.fx - best.x) * best.nx + (c.fy - best.y) * best.ny) || 1, deep = -e * ((X - best.x) * best.nx + (Y - best.y) * best.ny), along = Math.abs((X - best.x) * best.ny - (Y - best.y) * best.nx);
-      if (deep > 0 && deep < 30 && along < 8) { add(r0, V(best.nx * e, 0, best.ny * e), deep, .3, .3, best.metal ? 'metal' : 'wall'); c.fx += best.nx * e * Math.min(2, deep * .3); c.fy += best.ny * e * Math.min(2, deep * .3); }
+      if (deep > 0 && deep < 30 && along < 8) { add(r0, V(best.nx * e, 0, best.ny * e), deep, .3, .3, best.on || 'rail'); c.fx += best.nx * e * Math.min(2, deep * .3); c.fy += best.ny * e * Math.min(2, deep * .3); }
     }
   }
   for (let k = 0; k < 5; k++) for (const e of hits) for (const [i, a] of e.axes.entries()) {
     const s = v.dot(a.d) + w.dot(a.arm), was = a.j, top = i ? a.mu * e.axes[0].j : 1e9; a.j = clamp(was + ((i ? 0 : e.aim) - s) / a.K, i ? -top : 0, top); v.addScaledVector(a.d, a.j - was); w.addScaledVector(a.t, a.j - was);
   }
   // Solid posts and stands.
-  const co = Math.cos(c.fh), si = Math.sin(c.fh), push = (n, arm, m, e) => { // impact with an obstacle that weighs as much as m cars
-    const k = arm.clone().cross(n), t = inv(k.clone()), vn = v.dot(n) + w.dot(k); if (vn >= 0) return 0; const j = -(1 + e) * vn / (1 + k.dot(t) + 1 / m); v.addScaledVector(n, j); w.addScaledVector(t, j); if (-vn > bang) { bang = -vn; on = 'wall'; } return -vn; };
+  const co = Math.cos(c.fh), si = Math.sin(c.fh), push = (n, arm, m, e, what) => { // impact with an obstacle that weighs as much as m cars
+    const k = arm.clone().cross(n), t = inv(k.clone()), vn = v.dot(n) + w.dot(k); if (vn >= 0) return 0; const j = -(1 + e) * vn / (1 + k.dot(t) + 1 / m); v.addScaledVector(n, j); w.addScaledVector(t, j); if (-vn > bang) { bang = -vn; on = what; } return -vn; };
   for (const o of T.posts) {
     const dx = o.x - c.fx, dy = o.y - c.fy; if (Math.abs(dx) > 50 || Math.abs(dy) > 50 || c.fz - 2 > o.top) continue;
     const lx = dx * co + dy * si, lz = dy * co - dx * si, px = clamp(lx, -23, 23), pz = clamp(lz, -10, 10); let ex = px - lx, ez = pz - lz, d = Math.hypot(ex, ez); if (d >= o.r) continue;
     if (d < .01) { if (23 - Math.abs(lx) < 10 - Math.abs(lz)) { ex = -Math.sign(lx) || 1; ez = 0; } else { ex = 0; ez = -Math.sign(lz) || 1; } d = 1; }
-    const n = V((ex * co - ez * si) / d, 0, (ex * si + ez * co) / d), deep = Math.min(3, o.r - Math.hypot(px - lx, pz - lz)); c.fx += n.x * deep; c.fy += n.z * deep; push(n, V(px * co - pz * si, 0, px * si + pz * co), 1e6, .25);
+    const n = V((ex * co - ez * si) / d, 0, (ex * si + ez * co) / d), deep = Math.min(3, o.r - Math.hypot(px - lx, pz - lz)); c.fx += n.x * deep; c.fy += n.z * deep; push(n, V(px * co - pz * si, 0, px * si + pz * co), 1e6, .25, 'post');
   }
   // Signs and boards are light: the car slows down and turns, they topple over and slide a little.
   for (const o of T.signs) {
     const dx = c.fx - o.x, dy = c.fy - o.y; if (o.hit || Math.abs(dx) > 75 || Math.abs(dy) > 75 || c.fz - 4 > o.top) continue;
     const dn = dx * o.nx + dy * o.ny, dt2 = dy * o.nx - dx * o.ny, a = reach(c.fh, o.nx, o.ny) + 1.5 - Math.abs(dn), b = reach(c.fh, -o.ny, o.nx) + o.w - Math.abs(dt2); if (a <= 0 || b <= 0) continue;
-    const e = a < b ? Math.sign(dn) || 1 : Math.sign(dt2) || 1, n = a < b ? V(o.nx * e, 0, o.ny * e) : V(-o.ny * e, 0, o.nx * e), at = clamp(dt2, -o.w, o.w) - dt2, was = v.clone(), hit = push(n, V(-o.nx * dn - o.ny * at, 2, -o.ny * dn + o.nx * at), .5, .15);
+    const e = a < b ? Math.sign(dn) || 1 : Math.sign(dt2) || 1, n = a < b ? V(o.nx * e, 0, o.ny * e) : V(-o.ny * e, 0, o.nx * e), at = clamp(dt2, -o.w, o.w) - dt2, was = v.clone(), hit = push(n, V(-o.nx * dn - o.ny * at, 2, -o.ny * dn + o.nx * at), .5, .15, 'board');
     if (hit > 25) { const way = Math.sign(was.x * o.nx + was.z * o.ny) || 1; Object.assign(o, {hit: 1e-6, way, a: .01, va: clamp(hit / 24, 2.5, 15), vx: was.x * .4, vy: was.z * .4, end: Math.PI / 2 - Math.asin(clamp(under(o.x + o.nx * way * o.top * .8, o.y + o.ny * way * o.top * .8, 12) / o.top, 0, .6))}); }
   }
   c.fz += Math.max(0, sink - .2) * .35;
@@ -123,9 +123,9 @@ function tumble(c, dt) {
   if (bang > 50 && (!c.hitAt || c.off < c.hitAt - (on === c.hitOn ? .07 : .035))) { c.hitAt = c.off; c.hitOn = on; thud(c, bang, on); if (bang > 160) puff(c, 4); }
   c.q = q.normalize().toArray(); c.w = w.toArray(); [c.fvx, c.fvz, c.fvy] = v.toArray(); c.fh = Math.atan2(nose.z, nose.x);
 }
-function thud(c, v, on = 'car') { // impact in flight; the first hard landing after a fall is the main bang, a touch on the way only taps
+function thud(c, v, on = 'car') { // impact in flight; on = what it hit; the first hard landing after a fall raises the dust
   const first = c.drop && v > 150; if (first) { c.drop = false; c.pow = WORDS[c.crashes % 5]; puff(c, 10); }
-  if (phase !== 'menu') { if (first) crash(c.i, clamp(v / 420, .35, 1)); bounce(c.i, v, on); }
+  if (phase !== 'menu') bounce(c.i, v, on);
 }
 function topple(dt) { // a toppled sign stays down until the next race
   for (const o of T.signs) {

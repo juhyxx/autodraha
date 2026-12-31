@@ -104,8 +104,9 @@ function knock(c, why, quiet, hit = [0, 0, 0]) {
   v.y += c.rise; c.air = c.rise = c.tip = 0;
   v.x += hit[0]; v.z += hit[1]; w.y -= hit[2]; v.y += hit[3] || 0;
   c.front = why === 4; c.crashes++; c.off = 1.7; c.fx = p.x + W / 2; c.fy = p.z + H / 2; c.fz = p.y; c.q = new THREE.Quaternion().setFromRotationMatrix(m).toArray(); c.w = w.toArray(); c.fh = a.h; c.hitAt = c.rub = 0; c.hitOn = ''; [c.fvx, c.fvz, c.fvy] = v.toArray();
-  c.drop = why === 2 || why === 4 || why === 6 || why === 8 || why === 9; // it falls from a height: the bang and the dust come when it lands
-  if (!c.drop) { c.pow = why === 1 ? 'WHOOSH!' : WORDS[c.crashes % 5]; puff(c, 14); if (!quiet) crash(c.i, why === 1 ? .55 : 1); }
+  c.drop = why === 2 || why === 4 || why === 6 || why === 8 || why === 9; // it falls from a height: the dust comes when it lands
+  if (!c.drop) { c.pow = why === 1 ? 'WHOOSH!' : WORDS[c.crashes % 5]; puff(c, 14); }
+  if (!quiet && (why === 3 || why === 5)) bounce(c.i, Math.hypot(hit[0], hit[1]), 'car'); // otherwise nothing has been hit yet, the sound comes with the first impact
   const back = to => { c.s -= ((c.s - to) % T.L + T.L) % T.L; };
   if (why === 2) back(a.g.head.d - T.back); // back for a new run-up before the first loop or barrel roll in the row
   if (a.hm) { c.slip = 0; back(a.g.d - 270); }
