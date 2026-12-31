@@ -25,7 +25,7 @@ function blur() {
   R.autoClear = true; hurry = [];
 }
 function paint(s, cam, w, h, u, pen = u, rush = 0) { // w, h = size of the view, u = scale of the dot screen, pen = line thickness in pixels
-  if (!save.comic) { R.render(s, cam); if (rush > .02) hurry.push([R.getCurrentViewport(new THREE.Vector4()), rush]); return; }
+  if (!save.comic) { if (s === scene) film(s, cam, w, h); else R.render(s, cam); if (rush > .02) hurry.push([R.getCurrentViewport(new THREE.Vector4()), rush]); return; }
   const k = R.getPixelRatio(), W1 = Math.max(1, Math.round(w * k)), H1 = Math.max(1, Math.round(h * k));
   if (!ink) {
     const to = new THREE.WebGLRenderTarget(W1, H1, {samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W1, H1, THREE.UnsignedIntType)});
@@ -96,13 +96,14 @@ function draw(dt) {
   }
   for (const [i, o] of T.toys.entries()) if (o.moved) { o.moved = false; T.blobs.setMatrixAt(i, new THREE.Matrix4().makeRotationY(-o.a).setPosition(o.x - W / 2, .15, o.y - H / 2).scale(V(56, 1, 29))); T.blobs.instanceMatrix.needsUpdate = true; o.g.matrix.makeRotationY(-o.a).setPosition(o.x - W / 2, o.h, o.y - H / 2).multiply(o.turn); o.g.matrixWorldNeedsUpdate = true; }
   for (const o of T.signs) if (o.moved) {
-    o.moved = false; const x = o.x - W / 2, z = o.y - H / 2, t = new THREE.Matrix4().makeTranslation(x + o.px, 1.6 * Math.sin(o.a), z + o.py).multiply(new THREE.Matrix4().makeRotationAxis(V(o.ny * o.way || 0, 0, -o.nx * o.way || 0).normalize(), o.a)).multiply(new THREE.Matrix4().makeTranslation(-x, 0, -z));
+    o.moved = false; const x = o.x - W / 2, z = o.y - H / 2, t = new THREE.Matrix4().makeTranslation(x + o.px, FOOT * Math.sin(o.a), z + o.py).multiply(new THREE.Matrix4().makeRotationAxis(V(o.ny * o.way || 0, 0, -o.nx * o.way || 0).normalize(), o.a)).multiply(new THREE.Matrix4().makeTranslation(-x, 0, -z));
     for (const [e, i, m] of o.parts) { e.setMatrixAt(i, t.clone().multiply(m)); e.instanceMatrix.needsUpdate = true; }
   }
   const {at, look: how} = smoke.geometry.attributes, mist = smoke.material; smoke.geometry.instanceCount = parts.length; mist.uniforms.comic.value = mist.depthWrite = !!save.comic;
   parts.forEach((p, i) => { const q = p.t / p.life; at.setXYZW(i, p.x - W / 2, p.z, p.y - H / 2, p.r0 + (p.r1 - p.r0) * (1 - (1 - q) ** 2.2)); how.setXYZ(i, p.rot, p.a * Math.min(1, .4 + q * 10) * (1 - q) ** 1.4, p.tile); }); at.needsUpdate = how.needsUpdate = true;
   R.shadowMap.needsUpdate = true; if (night && carM.length) { const m = carM[turnLamp = (turnLamp + 1) % carM.length]; if (m) m.lamp.shadow.needsUpdate = true; } // headlight shadows: only one car per frame, it saves performance
   if (shared()) {
+    grass(null); focus = [over.d * 1.25, over.d * 2.6, .006];
     if (phase === 'menu' && !calm.matches) { orbit += dt; aim(over.yaw + Math.sin(orbit * .22) * .32, over.el - .1 + Math.cos(orbit * .17) * .1, over.d * 1.04, over.t); } else aim(over.yaw, over.el, over.d, over.t);
     R.setScissorTest(false); R.setViewport(0, 0, view.w, view.h); paint(scene, big, view.w, view.h, ratio, ratio * .35); for (const c of cars) pow(c, big, 0, 0, view.w, view.h); return;
   }
@@ -132,7 +133,7 @@ function draw(dt) {
     const s = w / h; k.aspect = s; k.fov = s > 1 ? 60 : clamp(2 * Math.atan(Math.tan(.5) / s) * 180 / Math.PI, 60, 88);
     // At full throttle and full speed the picture widens and lines run in from the edges.
     const full = c.off || c.done || calm.matches || phase === 'count' ? 0 : smooth((c.v / c.kv - 390) / 110) * smooth((c.u - .8) / .2); c.rush += (full - c.rush) * (1 - Math.exp(-dt * (full > c.rush ? 4 : 8))); k.fov += 9 * c.rush; k.updateProjectionMatrix();
-    R.setViewport(x, view.h - y - h, w, h); R.setScissor(x, view.h - y - h, w, h); const own = carM[i]?.g, seen = own?.visible; if (bare) own.visible = false; paint(scene, k, w, h, ratio, ratio * clamp(h / 480, .4, 1), c.rush); if (bare) own.visible = seen; pow(c, k, x, y, w, h);
+    grass(k); focus = near ? [420, 2400, .004] : [290, 1500, phase === 'menu' ? .009 : .006]; R.setViewport(x, view.h - y - h, w, h); R.setScissor(x, view.h - y - h, w, h); const own = carM[i]?.g, seen = own?.visible; if (bare) own.visible = false; paint(scene, k, w, h, ratio, ratio * clamp(h / 480, .4, 1), c.rush); if (bare) own.visible = seen; pow(c, k, x, y, w, h);
   });
   if (hurry.length) blur();
 }
@@ -168,6 +169,7 @@ function haze() {
 function init3d() {
   // A shadow with radius 0 (the car headlights) is read with one sample instead of seventeen.
   THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('if ( frustumTest ) {', 'if ( frustumTest ) {\n if ( shadowRadius == 0. ) return texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );');
+  softShadows();
   try {
     R = new THREE.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
   } catch { say('3D graphics (WebGL) is turned off in this browser.'); $('start').disabled = true; return; }

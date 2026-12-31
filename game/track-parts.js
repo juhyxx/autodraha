@@ -2,6 +2,11 @@
    A cross-section is a polyline [across, height] that is swept along the track. The points go from left to right,
    so the face points up; a wall going down faces right, a wall going up faces left. */
 const frames = new Map(), SLOT = 1.7;
+// Every piece of track has bevelled edges: SIDE = bevel along the sides, CUT = length of the bevel at both ends, DIP = its depth,
+// GAP = half of the dark space left between two pieces. The bevel is shallow so that the space can be seen from the low chase camera too.
+const SIDE = 1.6, CUT = .9, DIP = .5, GAP = .45;
+// Side of a piece from the surface down; back = how far the outline is pulled inwards (at the very end of a piece by DIP).
+const flank = (back = 0) => [[HALF - SIDE - .414 * back, -back], [HALF - back, -SIDE - .414 * back], [HALF - back, -5]];
 function frameAt(s) { // centre, direction across, direction of height, and axes for the normals
   let q = frames.get(s); if (q) return q;
   const p = F0(s, 0), e = F0(s, 1).sub(p), v = F0(s, 0, 1).sub(p), f = F0(s + 1.5, 0).sub(F0(s - 1.5, 0)).normalize();
@@ -40,6 +45,18 @@ function caps(shapes, ranges, m, {unit = 78, from = 0, cast = false, u = o => (o
     for (const [x, y, z] of THREE.ShapeUtils.triangulateShape(shape.map(q => new THREE.Vector2(...q)), [])) { const out = at[y].clone().sub(at[x]).cross(at[z].clone().sub(at[x])).dot(k) > 0; I.push(base + x, base + (out ? y : z), base + (out ? z : y)); }
   }
 }
+// Bevelled ends of the pieces. from and to = the cross-section where the bevel begins and where it ends; list = [place of the joint, side of it on which the piece lies].
+function bevel(from, to, list, m, unit) {
+  const part = T.L / Math.ceil(T.L / 700), n = V(0, 0, 0), x = V(0, 0, 0);
+  for (const [s, d] of list) {
+    const key = m.uuid + false + Math.floor((s + d) / part), {P, K, U, I} = seams.get(key) || seams.set(key, {m, cast: false, P: [], K: [], U: [], I: []}).get(key);
+    from.forEach((line, i) => { for (let j = 1; j < line.length; j++) {
+      const base = P.length / 3, at = [[line, GAP + CUT], [to[i], GAP]].flatMap(([l, a]) => [l[j - 1], l[j]].map(([w, h]) => { const z = s + d * a, {p, e, v} = frameAt(z); U.push((w + HALF) / HALF / 2, z / unit); return p.clone().addScaledVector(e, wide(z, w)).addScaledVector(v, h); }));
+      n.subVectors(at[1], at[0]).cross(x.subVectors(at[2], at[0])).normalize().multiplyScalar(-d); for (const q of at) { P.push(q.x, q.y, q.z); K.push(n.x, n.y, n.z); }
+      I.push(...(d > 0 ? [0, 2, 1, 1, 2, 3] : [0, 1, 2, 1, 3, 2]).map(q => base + q));
+    } });
+  }
+}
 function sew() { // turns the collected faces into one mesh per material
   for (const {m, cast, P, K, U, I} of seams.values()) {
     if (!I.length) continue;
@@ -55,8 +72,14 @@ const std = (color, env, o = {}) => Object.assign(new THREE.MeshStandardMaterial
 const post = (x, z, r, top) => T.posts.push({x: x + W / 2, y: z + H / 2, r, top});
 function stand(m, w, top, fn) { const e = m.elements, o = {x: e[12] + W / 2, y: e[14] + H / 2, nx: e[8], ny: e[10], w: w / 2, top, parts: []}; reset(o); T.signs.push(o); tag = o; fn(); tag = null; }
 function beam(p, q, m, t = 2, h = t) { const d = q.clone().sub(p), L = d.length(), c = p.clone().add(q).multiplyScalar(.5); put3(G.box, m, c.x, c.y, c.z, L, h, t, new THREE.Quaternion().setFromUnitVectors(V(1, 0, 0), d.divideScalar(L))); }
+// A leg stacked from equal segments like in a real set: they plug into each other, so from outside there is only a thin groove between them; the topmost is as long as needed. r = radius.
+const PIECE = 24, SEAM = .35; // length of a segment, half of the groove
+function stack(p, q, r) {
+  const d = q.clone().sub(p), L = d.length(), turned = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.divideScalar(L)), put = (m, a, b, w) => { const c = p.clone().addScaledVector(d, (a + b) / 2); put3(G.cyl, m, c.x, c.y, c.z, w, b - a, w, turned); };
+  for (let a = 0; a < L - .01;) { const b = L - a < PIECE * 1.35 ? L : a + PIECE; put(M(LEG), a ? a + SEAM : 0, b < L ? b - SEAM : L, r); if (a) put(M(0x5f594d), a - SEAM - .1, a + SEAM + .1, r * .88); a = b; }
+}
 // Top faces of the plastic between the slots, from edge to edge.
-const tops = (a = -HALF + 1, b = HALF - 1, l = 0, dense = false) => { const c = [a, ...lanes.flatMap(o => [o - SLOT - .3, o + SLOT + .3]), b], out = []; for (let i = 0; i < c.length; i += 2) if (c[i + 1] > c[i]) out.push([c[i], ...(dense ? lanes.flatMap(o => [o - 9.4, o + 9.4]).filter(o => o > c[i] && o < c[i + 1]) : []), c[i + 1]].map(o => [o, l])); return out; };
+const tops = (a = -HALF + SIDE, b = HALF - SIDE, l = 0, dense = false) => { const c = [a, ...lanes.flatMap(o => [o - SLOT - .3, o + SLOT + .3]), b], out = []; for (let i = 0; i < c.length; i += 2) if (c[i + 1] > c[i]) out.push([c[i], ...(dense ? lanes.flatMap(o => [o - 9.4, o + 9.4]).filter(o => o > c[i] && o < c[i + 1]) : []), c[i + 1]].map(o => [o, l])); return out; };
 const cutOut = (list, holes) => { for (const [x, y] of holes) list = list.flatMap(([a, b]) => y <= a || x >= b ? [[a, b]] : [[a, x], [y, b]].filter(q => q[1] - q[0] > .01)); return list; };
 // The power box; finds a free spot as close to the start as possible.
 function power() {
@@ -118,6 +141,14 @@ function park(id) { // puts a toy car on the spot that toys() chose for it; the 
   const pose = lie(id, o.roll), far = new THREE.Mesh(toyShape(id), SURF.one); far.castShadow = far.receiveShadow = true; o.g = new THREE.LOD();
   o.g.addLevel(body(id, CARS[id].colors.paint[0]).g, 0); o.g.addLevel(far, PHONE ? 170 : 330); o.g.matrixAutoUpdate = false; T.heap.add(o.g); T.toys.push(putBack({at: o.at, h: pose.h, turn: pose.turn, g: o.g})); T.blobs.count = T.toys.length;
 }
+function pillow(w, h, d, r, k = 2) { // a box with rounded edges and corners; r = their radius, k = how finely they are divided
+  const n = 2 * k + 1, g = new THREE.BoxGeometry(n, n, n, n, n, n), p = g.attributes.position, m = g.attributes.normal, v = V(0, 0, 0), half = [w / 2 - r, h / 2 - r, d / 2 - r];
+  for (let i = 0; i < p.count; i++) {
+    const at = [p.getX(i), p.getY(i), p.getZ(i)]; v.fromArray(at.map(q => Math.sign(q) * Math.tan((Math.abs(q) - .5) / k * Math.PI / 4))).normalize(); // the middle strip stays flat, the rest bends round the edge
+    m.setXYZ(i, v.x, v.y, v.z); p.setXYZ(i, ...at.map((q, j) => Math.sign(q) * half[j] + v.getComponent(j) * r));
+  }
+  return g;
+}
 /* The whole track is rebuilt when the circuit or the number of players changes. */
 let skin = {};
 function build() {
@@ -125,39 +156,59 @@ function build() {
   if (world) { scene.remove(world); world.getObjectByName('toys')?.removeFromParent(); /* the shapes are shared with the racing cars */ world.traverse(e => { if (e.isInstancedMesh) e.dispose(); else if (e.geometry && !Object.values(G).includes(e.geometry)) e.geometry.dispose(); }); }
   world = new THREE.Group(); scene.add(world); pile = new Map(); T.posts = []; T.signs = []; T.toys = []; profile(); frames.clear();
   const w2 = HALF * 2, pair = T.L / Math.round(T.L / 156), unit = pair / 2; skin.road?.map.dispose(); skin.road?.dispose();
-  // Surface: plain plastic with a fine grain, joints between pieces and coloured slot lines. The grain gives both the bumps and a tiny difference in colour.
-  skin.road = mat(0xffffff, {shininess: 22, specular: 0x30353c, bumpMap: skin.grain ??= tex(512, 1024, (c, w, h) => { const e = document.createElement('canvas'), r = rng(8); e.width = w / 2; e.height = h / 2; const g = e.getContext('2d'), q = g.createImageData(e.width, e.height); for (let i = 0; i < q.data.length; i += 4) { q.data[i] = q.data[i + 1] = q.data[i + 2] = 128 + (r() + r() - 1) * 90; q.data[i + 3] = 255; } g.putImageData(q, 0, 0); c.drawImage(e, 0, 0, w, h); c.fillStyle = '#000'; for (const y of [0, h / 2]) c.fillRect(0, y, w, 7); }), bumpScale: save.comic ? 0 : .5, map: tex(1024, 1024, (c, w, h) => {
+  // Surface: plain plastic with a fine grain and coloured slot lines; the joints between pieces are real grooves. The grain gives both the bumps and a tiny difference in colour.
+  skin.road = mat(0xffffff, {shininess: 22, specular: 0x30353c, bumpMap: skin.grain ??= tex(512, 1024, (c, w, h) => { const e = document.createElement('canvas'), r = rng(8); e.width = w / 2; e.height = h / 2; const g = e.getContext('2d'), q = g.createImageData(e.width, e.height); for (let i = 0; i < q.data.length; i += 4) { q.data[i] = q.data[i + 1] = q.data[i + 2] = 128 + (r() + r() - 1) * 90; q.data[i + 3] = 255; } g.putImageData(q, 0, 0); c.drawImage(e, 0, 0, w, h); }), bumpScale: save.comic ? 0 : .5, map: tex(1024, 1024, (c, w, h) => {
     const k = w / w2, bar = (o, q, f) => { c.fillStyle = f; c.fillRect((o + HALF - q / 2) * k, 0, q * k, h); };
     plastic(c, w, h, 1024);
     lanes.forEach((o, i) => { bar(o + 8.6, 1.5, COL[i]); bar(o - 8.6, 1.5, COL[i]); });
-    for (const y of [0, h / 2]) { c.fillStyle = '#0b0d10'; c.fillRect(0, y, w, 6); c.fillStyle = '#5a6472'; c.fillRect(0, y + 6, w, 4); }
   })});
-  skin.steel ??= std(0xf2f5f8, 1.25, {metalness: 1, roughness: .1, envMap: SURF.shine}); skin.steel.userData.night = .62; skin.slot ??= mat(0x07080a, {shininess: 4}); skin.body ??= mat(0x20252d, {shininess: 40}); skin.white ??= std(0xf4f7fa, .5, {roughness: .45}); skin.zinc ??= std(0xb9c4ce, .95, {metalness: .85, roughness: .42});
+  skin.steel ??= std(0xf2f5f8, 1.25, {metalness: 1, roughness: .1, envMap: SURF.shine}); skin.steel.userData.night = .62; skin.slot ??= mat(0x07080a, {shininess: 4}); skin.body ??= mat(0x20252d, {shininess: 40}); skin.white ??= std(0xf4f7fa, .5, {roughness: .45});
+  // The realistic look: plastic that is matt but mirrors a little of the sky. The comic keeps the simple materials.
+  const real = (color, env, o) => std(color, env, {roughness: .5, envMap: SURF.sky, ...o}), plastics = {roughness: .5, bumpMap: skin.grain, bumpScale: .2};
+  skin.roadReal?.dispose(); skin.roadReal = twin(skin.road, real(0xffffff, .26, {...plastics, map: skin.road.map}));
+  skin.bodyReal ??= twin(skin.body, real(0x272d35, .3)); skin.plainReal ??= twin(M(0xffffff), real(0xffffff, .4));
+  skin.flat ??= mat(0x20252d, {shininess: 40, userData: {only: 'comic'}}); skin.hollow ??= real(0x2c333c, .55); skin.hollow.userData.only = 'real';
   skin.rail ??= std(0xffffff, .45, {roughness: .4, map: tex(64, 128, (c, w, h) => { c.fillStyle = '#f7fafc'; c.fillRect(0, 0, w, h); c.fillStyle = '#d9102b'; c.fillRect(0, 0, w, h / 2); })});
   skin.curb ??= std(0xffffff, .4, {roughness: .5, map: tex(16, 128, (c, w, h) => { c.fillStyle = '#fbfcfd'; c.fillRect(0, 0, w, h); c.fillStyle = '#d9102b'; c.fillRect(0, 0, w, h / 2); c.fillStyle = '#0003'; c.fillRect(0, 0, w, 3); c.fillRect(0, h / 2, w, 3); })});
   const wrap = s => (s % T.L + T.L) % T.L, holes = T.cross.filter(q => q.level).flatMap(q => [q.under, q.bridge]).map(s => [wrap(s) - HALF, wrap(s) + HALF]).concat(T.gap ? [[T.gap.a, T.gap.b]] : []), road = cutOut([[0, T.L]], holes), glass = g => [g.d + g.len * DROP.ease * .75, g.d + g.len * (1 - DROP.ease * .75)], airy = [...T.loops.map(glass), ...T.barrels.map(g => [turnAt(g, .22), turnAt(g, .78)])], solid = cutOut(road, airy);
-  const skirt = [[HALF - 1, 0], [HALF, -1], [HALF, -5]], q = SLOT;
+  // Joints between the pieces, none right next to a crossroads or a gap; those begin and end with a joint of their own.
+  const q = SLOT, joints = [...Array(Math.round(T.L / unit)).keys()].map(i => i * unit).filter(s => !holes.some(([a, b]) => s > a - 8 && s < b + 8)), ends = [...joints.flatMap(s => [[s, 1], [s || T.L, -1]]), ...holes.flatMap(([a, b]) => [[a, -1], [b, 1]])], tip = GAP + CUT;
   const thin = T.pinch ? [[T.pinch.d - T.pinch.half - 132, T.pinch.d + T.pinch.half + 132]] : [];
-  for (const [list, dense] of [[cutOut(road, thin), false], [thin, true]]) sweep([flip(skirt, -1), ...tops(-HALF + 1, HALF - 1, 0, dense), ...lanes.flatMap(o => [[[o - q - .3, 0], [o - q, -.4]], [[o + q, -.4], [o + q + .3, 0]]]), skirt], list, skin.road, {unit: pair});
-  sweep(lanes.map(o => [[o - q, -.4], [o - q, -4], [o + q, -4], [o + q, -.4]]), road, skin.slot);
-  sweep(lanes.flatMap(o => [1, -1].map(d => [[2.9, 0], [3.5, .6], [4.9, .6], [5.5, 0]].map(([a, l]) => [o + a * d, l])).map((l, i) => i ? l.reverse() : l)), road, skin.steel, {soft: true});
-  sweep([[[HALF, -5], [-HALF, -5]]], solid, skin.body, {cast: true});
+  const whole = cutOut(road, ends.map(([s]) => [s - tip, s + tip])), lips = l => lanes.flatMap(o => [[[o - q - .3, l], [o - q, l - .4]], [[o + q, l - .4], [o + q + .3, l]]]), shape = (dense, back) => { const f = flank(back), a = f[0][0]; return [flip(f, -1), ...tops(-a, a, -back, dense), ...lips(-back), f]; };
+  const slim = s => thin.some(([a, b]) => s > a && s < b);
+  const pieces = [cutOut(whole, thin), cutOut(whole, cutOut([[0, T.L]], thin))];
+  for (const [list, dense] of [[pieces[0], false], [pieces[1], true]]) { sweep(shape(dense, 0), list, skin.road, {unit: pair}); bevel(shape(dense, 0), shape(dense, DIP), ends.filter(([s]) => slim(s) === dense), skin.road, pair); }
+  sweep([[...flip(flank(DIP), -1), ...flank(DIP)]], ends.filter(([s, d]) => d > 0 || s < T.L && !joints.includes(s)).map(([s]) => [s - GAP, s + GAP]), skin.slot); // the dark bottom of the joints
+  sweep(lanes.map(o => [[o - q, -.4], [o - q, -4], [o + q, -4], [o + q, -.4]]), [...pieces.flat(), ...cutOut(road, whole)], skin.slot); // cut in the same places as the surface, so that no gaps open between them in curves
+  const rails = back => lanes.flatMap(o => [1, -1].map(d => [[2.9, 0], [3.5, .6], [4.9, .6], [5.5, 0]].map(([a, l]) => [o + a * d, l - back])).map((l, i) => i ? l.reverse() : l)); // each piece has its own rails, their ends bend down into the joint
+  sweep(rails(0), whole, skin.steel, {soft: true}); bevel(rails(0), rails(DIP), ends, skin.steel, 78);
+  // Where the track is up in the air its underside can be seen: a hollow panel with channels under the slots, cross ribs and latches at the joints.
+  const high = runs(s => [0, 6].some(d => { const a = T.at(s + d); return a.lp !== undefined || look(T.up, s + d) > 2.5 || Math.abs(look(T.sl, s + d)) > .05 || Math.abs(T.roll(s + d)) > .1; })), low = cutOut([[0, T.L]], high), raised = cutOut(solid, low), rim = HALF - 1.4, wing = 3.2, deep = -3.2;
+  sweep([[[HALF, -5], [-HALF, -5]]], cutOut(solid, high), skin.body, {cast: true}); sweep([[[HALF, -5], [-HALF, -5]]], raised, skin.flat, {cast: true});
+  sweep([[[HALF, -5], [rim, -5], [rim, deep], ...[...lanes].reverse().flatMap(o => [[o + wing, deep], [o + wing, -5], [o - wing, -5], [o - wing, deep]]), [-rim, deep], [-rim, -5], [-HALF, -5]]], raised, skin.hollow);
+  skin.shade ??= new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false, side: THREE.DoubleSide}); skin.plate ??= Object.assign(skin.shade.clone(), {userData: {only: 'real'}}); sweep([[[HALF, -2.6], [-HALF, -2.6]]], raised, skin.plate, {cast: true}); // its shadow is cast by one plain sheet, the ribs would only slow it down
+  const bays = [-rim, ...lanes.flatMap(o => [o - wing, o + wing]), rim], ribs = [...Array(Math.round(T.L / unit) * 4).keys()].flatMap(i => i % 4 ? [i * unit / 4] : [i * unit / 4 - 1.3, i * unit / 4 + 1.3]).filter(s => raised.some(([a, b]) => s > a + 1 && s < b - 1)).map(s => [s - .45, s + .45]);
+  for (let i = 0; i < bays.length; i += 2) { const [a, b] = [bays[i], bays[i + 1]]; sweep([[[b, -4.7], [a, -4.7]]], ribs, skin.hollow); caps([[[a, deep], [b, deep], [b, -4.7], [a, -4.7]]], ribs, skin.hollow); }
+  G.latch ??= pillow(12, 1.6, 5.5, .6); skin.latch ??= real(0x47505b, .5); skin.latch.userData.only = 'real';
+  for (const s of joints) if (raised.some(([a, b]) => s > a + 8 && s < b - 8)) for (const o of [-1, 1]) put3(G.latch, skin.latch, 0, -4.9, 0, 1, 1, 1, null, basis(s, o * (HALF - 12.5)).m);
   for (const [a, b] of airy) { // From the outside loops and barrel rolls have clear plastic, so that the cars in them can be seen from above too.
     skin.clear ??= new THREE.MeshPhongMaterial({color: 0x2e3d4d, transparent: true, opacity: .62, depthWrite: false, shininess: 90, specular: 0x4a5562});
-    sweep([[[HALF, -5], [-HALF, -5]]], [[a, b]], skin.clear); sweep([[[HALF, -2], [-HALF, -2]]], [[a, b]], skin.shade ??= new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false, side: THREE.DoubleSide}), {cast: true}); // the road itself casts a shadow
+    sweep([[[HALF, -5], [-HALF, -5]]], [[a, b]], skin.clear); sweep([[[HALF, -2], [-HALF, -2]]], [[a, b]], skin.shade, {cast: true}); // the road itself casts a shadow
   }
   // A corner leading to or from a bridge has a barrier along its whole length and no curbs, they would hang in the air.
   const climb = new Set(T.seg.filter(g => g.k && !g.b && !g.w && [...Array(21).keys()].some(i => look(T.up, g.s - T.s0 + g.len * i / 20) > 3))), rise = [...climb].map(g => [wrap(g.s - T.s0), g.len]), inRise = s => rise.some(([a, l]) => wrap(s - a) < l);
   const railed = (s, o) => { const a = T.at(s); return a.lp === undefined && Math.abs(T.roll(s)) < .15 && a.k * o < 0 && (look(T.sl, s) * o > .1 || look(T.up, s) > 20 || inRise(s)); }; // is there a barrier on side o?
   // Connectors of the pieces at the sides; under a barrier they cannot be seen, so they are not drawn.
-  for (let i = 0; i < Math.round(T.L / unit); i++) { const s = i * unit; if (T.at(s).lp === undefined && !holes.some(([a, b]) => s > a - 8 && s < b + 8)) for (const o of [-1, 1]) { if ([-8, 0, 8].some(d => railed(s + d, o))) continue; const m = basis(s, o * (HALF + .8)).m; put3(G.box, skin.body, 0, -2.9, 0, 13, 3.4, 2.6, null, m); put3(G.box, skin.zinc, 0, -1.9, o * .6, 7, 1.6, 2, null, m); } }
+  // They are moulded from soft white plastic, so everything on them is rounded: a pad with a raised grip.
+  G.clip ??= pillow(13, 3.3, 3, 1.3); G.grip ??= pillow(7.4, 1.5, 1.6, .7); skin.soft ??= mat(0xf4f7fa, {shininess: 9, specular: 0x23272d}); skin.softReal ??= twin(skin.soft, real(0xf4f7fa, .4, {roughness: .58}));
+  for (const s of joints) if (T.at(s).lp === undefined) for (const o of [-1, 1]) { if ([-8, 0, 8].some(d => railed(s + d, o))) continue; const m = basis(s, o * (HALF + .8)).m; put3(G.clip, skin.soft, 0, -3.3, 0, 1, 1, 1, null, m); put3(G.grip, skin.soft, 0, -2.9, o * 1.2, 1, 1, 1, null, m); }
   // Raised curbs in corners without banking.
-  const kerb = [[HALF - .1, -.6], [HALF + 1, 1], [HALF + 4, 1.2], [HALF + 11, -3.9], [HALF + 11.4, -5]];
+  const kerb = [[HALF - .1, -SIDE - .1], [HALF + 1, 1], [HALF + 4, 1.2], [HALF + 11, -3.9], [HALF + 11.4, -5]];
   for (const g of T.seg) if (g.k && !g.b && !g.w && !climb.has(g)) { const a = g.s - T.s0, paint = {unit: g.len / Math.round(g.len / 34), from: a}, side = [...kerb, [HALF - .1, -5]]; sweep([kerb, flip(kerb, -1)], [[a, a + g.len]], skin.curb, paint); caps([side, flip(side, -1)], [[a, a + g.len]], skin.curb, paint); }
   // Barriers only on the outer side of bankings and of corners high above the ground: sheet metal with two lengthwise ribs (cross-section ===U===U===), a handrail and posts.
   T.guard = []; // what a flying car hits, on = its material (MATERIALS in sound.js), a barrier when it is missing
-  const sheet = (x, w) => [3.4, 8.8].flatMap(m => [-1, -.93, -.75, -.4, 0, .4, .75, .93, 1].map(k => [x + .95 * Math.sqrt(1 - k ** 4), m + k * w])), foot = [[HALF - .2, -1], [HALF + .3, -1]];
-  const wall = [[[HALF + .3, -1], ...sheet(HALF + .3, 1.5), [HALF + .3, 12]], [[HALF + .6, 12], ...sheet(HALF + .6, 1.8).reverse(), [HALF + .6, -5]]], grip = bar4(HALF, HALF + 1.2, 11.9, 12.9);
+  const sheet = (x, w) => [3.4, 8.8].flatMap(m => [-1, -.93, -.75, -.4, 0, .4, .75, .93, 1].map(k => [x + .95 * Math.sqrt(1 - k ** 4), m + k * w])), foot = [[HALF - .2, -SIDE], [HALF + .3, -SIDE]];
+  const wall = [[[HALF + .3, -SIDE], ...sheet(HALF + .3, 1.5), [HALF + .3, 12]], [[HALF + .6, 12], ...sheet(HALF + .6, 1.8).reverse(), [HALF + .6, -5]]], grip = bar4(HALF, HALF + 1.2, 11.9, 12.9);
   for (const o of [-1, 1]) {
     const list = runs(s => railed(s, o)); if (!list.length) continue;
     for (const [a, b] of list) for (let s = a + 2; s < b; s += 6) { const lo = F(s, o * (HALF + 1), 0), h = T.at(s).h; T.guard.push({x: lo.x + W / 2, y: lo.z + H / 2, nx: -Math.sin(h), ny: Math.cos(h), low: lo.y, top: F(s, o * (HALF + 1), 13).y}); }
@@ -177,7 +228,7 @@ function build() {
     for (let s = w.a - 240; s <= w.b + 240; s += 6) if (Math.abs(T.roll(s)) > .9) { const p = T.pos(s, 0); T.guard.push({x: p.x, y: p.y, nx: -Math.sin(p.h), ny: Math.cos(p.h), in: w.dir, top: HALF * 2 + 12, on: 'road'}); }
     for (let i = 0, a = w.a - 110, n = Math.round((w.b - w.a + 220) / 62); i <= n; i++) {
       const s = a + (w.b - w.a + 220) * i / n, q = Math.abs(Math.sin(T.roll(s))), g = T.pos(s, -w.dir * (14 + HALF * .95)), foot = V(g.x - W / 2, 3, g.y - H / 2), hi = F(s, -w.dir * (HALF - 8), -6), mid = F(s, 0, -6), low = F(s, w.dir * (HALF - 5), -6); if (q < .8) continue;
-      beam(foot, hi, M(LEG), 5, 5); beam(foot, mid, M(LEG), 3, 3); beam(foot, low, M(LEG), 3, 3); beam(low, hi, M(LEG), 4, 4); put3(G.cyl, M(LEG), foot.x, 1.5, foot.z, 11, 3, 11);
+      stack(foot, hi, 3.4); beam(foot, mid, M(LEG), 3, 3); beam(foot, low, M(LEG), 3, 3); beam(low, hi, M(LEG), 4, 4); put3(G.cyl, M(LEG), foot.x, 1.5, foot.z, 11, 3, 11);
     }
   }
   // Scaffolding of the helix: uprights inside and outside the circle, with a bracket under each level.
@@ -186,7 +237,7 @@ function build() {
     for (let i = 0; i < 10; i++) for (const o of [-1, 1]) {
       const f = (i + .5) / 10, q = r + o * (HALF + 9), a = h + dir * (f * 2 * Math.PI - Math.PI / 2), px = x + Math.cos(a) * q, py = y + Math.sin(a) * q; if (q < 12 || !clear(px, py, HALF + 6, own)) continue;
       const X = px - W / 2, Z = py - H / 2, hi = Math.max(F(d + f * len / turns, 0).y, F(d + (f + turns - 1) * len / turns, 0).y) - 8;
-      post(X, Z, 4, hi); put3(G.cyl, M(LEG), X, hi / 2, Z, 3.2, hi, 3.2); put3(G.cyl, M(LEG), X, 1.5, Z, 10, 3, 10); put3(G.ball, M(LEG), X, hi, Z, 4.4, 4.4, 4.4);
+      post(X, Z, 4, hi); stack(V(X, 0, Z), V(X, hi, Z), 3.5); put3(G.cyl, M(LEG), X, 1.5, Z, 10, 3, 10); put3(G.ball, M(LEG), X, hi, Z, 4.4, 4.4, 4.4);
       for (let k = 0; k < turns; k++) { const e = F(d + (f + k) * len / turns, -o * dir * (HALF - 9), -7); beam(V(X, e.y - 2, Z), e, M(LEG), 3.4, 3.4); }
     }
   }
@@ -196,7 +247,7 @@ function build() {
   for (let i = 0, n = Math.round(T.L / 104); i < n; i++) {
     const legsAt = s => T.at(s).lp !== undefined || missing(T, s - 12) || missing(T, s + 12) || Math.abs(T.roll(s)) > .3 ? [] : [-1, 1].map(o => { const p = F(s, o * (HALF - 7)); return [p, p.y - 5]; }).filter(([p, h]) => h >= 9 && clear(p.x + W / 2, p.z + H / 2, HALF + (T.tunnel ? 24 : 14), z => { const d = Math.abs(z.s - wrap(s)); return Math.min(d, T.L - d) < 140; }));
     const legs = [0, 20, -20, 40, -40].map(d => legsAt(i * T.L / n + d)).reduce((a, b) => b.length > a.length ? b : a); // if it cannot stand here, it tries a bit further along
-    for (const [p, h] of legs) { post(p.x, p.z, 5, h); put3(G.cyl, M(LEG), p.x, h / 2 + 1, p.z, 3.6, h + 2, 3.6); /* sinks into the track even on a banking */ put3(G.cyl, M(LEG), p.x, 1.2, p.z, 10, 2.4, 10); }
+    for (const [p, h] of legs) { post(p.x, p.z, 5, h); stack(V(p.x, 0, p.z), V(p.x, h + 2, p.z), 3.8); /* sinks into the track even on a banking */ put3(G.cyl, M(LEG), p.x, 1.2, p.z, 10, 2.4, 10); }
     if (legs.length === 2) { const [[p, h], [r, i]] = legs, y = Math.min(h, i); if (y > 14) beam(V(p.x, h - 3, p.z), V(r.x, i - 3, r.z), M(LEG), 4, 5); }
   }
   // Arrows on the outer side of sharp corners.
@@ -204,7 +255,7 @@ function build() {
   for (const g of T.seg) if (g.k && !g.b && !g.w && Math.abs(g.k) > 1 / 152 && g.len > 80) for (const t of [.3, .6, .9]) {
     const s = g.s - T.s0 + g.len * t, d = Math.sign(g.k), q = F(s, -d * (HALF + 26)); if (climb.has(g) || look(T.up, s) > 3 || !clear(q.x + W / 2, q.z + H / 2, HALF + 20)) continue;
     const h = T.at(s - 45).h, m = new THREE.Matrix4().makeBasis(V(-Math.sin(h), 0, Math.cos(h)), V(0, 1, 0), V(-Math.cos(h), 0, -Math.sin(h))).setPosition(q.x, 0, q.z);
-    stand(m, 43, 36.5, () => { put3(G.plane, skin.arrow[d > 0 ? 0 : 1], 0, 25, 1.6, 40, 20, 1, null, m); put3(G.box, M(0xf4f7fa), 0, 25, 0, 43, 23, 2.6, null, m); for (const x of [-14, 14]) put3(G.box, M(0xf4f7fa), x, 7, 0, 3, 14, 3, null, m); });
+    stand(m, 43, 36.5, () => { put3(G.plane, skin.arrow[d > 0 ? 0 : 1], 0, 25, 1.6, 40, 20, 1, null, m); put3(G.box, M(0xf4f7fa), 0, 25, 0, 43, 23, 2.6, null, m); for (const x of [-14, 14]) { put3(G.cyl, M(0xf4f7fa), x, 6.75, 0, 1.6, 13.5, 1.6, null, m); put3(G.cyl, M(0xf4f7fa), x, .8, 0, FOOT, 1.6, FOOT, null, m); } });
   }
   tile(); T.cross.forEach(q => { if (q.level) crossing(q); });
   // The start line and the gate with lights.
@@ -214,7 +265,7 @@ function build() {
   skin.paint ??= std(0xf4f7fa, .3, {roughness: .7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2});
   sweep(lanes.flatMap(o => [[[o - 13.2, .08], [o - 11.8, .08]], [[o + 11.8, .08], [o + 13.2, .08]]]), [[-68, -8]], skin.paint); sweep(lanes.flatMap(o => [[[o - 13.2, .08], [o - 6, .08]], [[o + 6, .08], [o + 13.2, .08]]]), [[-68, -66], [-10, -8]], skin.paint);
   const b0 = basis(4, 0), gate = b0.m, w = HALF + 14, by = 86;
-  for (const z of [-w, w]) { const q = V(0, 0, z).applyMatrix4(gate); post(q.x, q.z, 6, by); put3(G.box, M(0xf4f7fa), 0, by / 2 - 4, z, 7, by + 8, 7, null, gate); put3(G.box, M(0x0c1f36), 0, -2, z, 20, 6, 16, null, gate); }
+  for (const z of [-w, w]) { const q = V(0, 0, z).applyMatrix4(gate); post(q.x, q.z, 6, by); put3(G.cyl, M(0xf4f7fa), 0, by / 2 - 4, z, 3.6, by + 8, 3.6, null, gate); put3(G.cyl, M(0x0c1f36), 0, -3, z, 10, 4, 10, null, gate); }
   put3(G.box, M(0x0c1f36), 0, by, 0, 8, 26, w * 2 + 8, null, gate);
   skin.sign ??= mat(0xffffff, {map: tex(1024, 160, (c, w, h) => { for (let x = 0; x < 32; x++) for (let y = 0; y < 5; y++) { c.fillStyle = (x + y) % 2 ? '#fff' : '#0c0f14'; c.fillRect(x * 32, y * 32, 32, 32); } c.fillStyle = '#d9102b'; c.fillRect(232, 0, 560, h); c.fillStyle = '#fff'; c.font = 'italic 800 130px "Barlow Condensed","Arial Narrow",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SLOT RACING', 512, 86, 530); })});
   for (const e of [-1, 1]) put3(G.plane, skin.sign, e * 4.3, by, 0, w * 2 + 4, 22, 1, turn(0, e * Math.PI / 2, 0), gate);
@@ -226,13 +277,13 @@ function build() {
   // Cars
   fleet(); rings.forEach(e => scene.remove(e)); rings = ids.map(i => { const e = new THREE.Mesh(new THREE.RingGeometry(9.5, 14, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: COL[i], side: THREE.DoubleSide})); e.matrixAutoUpdate = false; e.visible = false; scene.add(e); return e; });
   $('mini').innerHTML = `<svg viewBox="${frame2d(T.box)}" aria-hidden="true"><path d="M${T.line.filter((_, i) => i % 5 === 0).map(p => (p.x | 0) + ' ' + (p.y | 0)).join('L')}Z"/>${ids.map(i => `<circle id="m${i}" r="38" fill="${COL[i]}"/>`).join('')}</svg>`;
-  light(); resize(); garage();
+  dress(); light(); resize(); garage();
 }
 const label = (txt, bg, w = 512, h = 128) => mat(0xffffff, {map: tex(w, h, c => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 10; c.strokeRect(9, 9, w - 18, h - 18); c.fillStyle = '#fff'; c.font = `italic 800 ${h * .72}px "Barlow Condensed","Arial Narrow",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, h * .54); })});
 function hammerhead(g) { // scaffolding behind the vertical turn
   const m = new THREE.Matrix4().makeRotationY(-g.h).setPosition(g.ax - W / 2, 0, g.ay - H / 2), P = (f, y, z) => V(f, y, z).applyMatrix4(m), leg = M(LEG), mid = g.dir * g.rt, R = g.rt + HALF, z0 = g.rb + g.rise + BASE, back = g.rb + 9, posts = [-.86, -.45, 0, .45, .86].map(k => [mid + k * R, z0 + Math.sqrt(1 - k * k) * R - 7]);
   for (const [z, top] of posts) {
-    beam(P(back, 0, z), P(back, top, z), leg, 5, 5); beam(P(back + 92, 2, z), P(back, top * .74, z), leg, 4, 4); beam(P(back, 2, z), P(back + 92, 2, z), leg, 4, 3);
+    stack(P(back, 0, z), P(back, top, z), 3.4); stack(P(back + 92, 2, z), P(back, top * .74, z), 2.9); beam(P(back, 2, z), P(back + 92, 2, z), leg, 4, 3);
     for (const f of [back, back + 92]) { const q = P(f, 0, z); post(q.x, q.z, 5, f > back ? 20 : top); } for (const f of [back, back + 92]) put3(G.cyl, leg, f, 1.5, z, 10, 3, 10, null, m);
   }
   for (let i = 1; i < posts.length; i++) { const [a, p] = posts[i - 1], [b, q] = posts[i]; beam(P(back, z0, a), P(back, z0, b), leg, 4, 4); beam(P(back, p, a), P(back, q, b), leg, 4, 4); beam(P(back, 12, i % 2 ? a : b), P(back, z0, i % 2 ? b : a), leg, 2.4); }
@@ -240,7 +291,7 @@ function hammerhead(g) { // scaffolding behind the vertical turn
   const co = Math.cos(g.h), si = Math.sin(g.h); for (let z = -HALF - 24; z <= 2 * g.rt + HALF + 24; z += 6) { const f = g.rb * .3, n = z * g.dir; T.guard.push({x: g.ax + co * f - si * n, y: g.ay + si * f + co * n, nx: -co, ny: -si, in: 1, top: g.rb + 10, on: 'road'}); }
 }
 function brink(g) { // both edges of the gap: a closed end of the track above a striped board that a car which falls short runs into; it reaches the ground or hangs under a high track
-  caps([[[HALF, -5], [-HALF, -5], [-HALF, 0], [HALF, 0]]], [[g.b, g.a]], skin.body);
+  caps([[...flip(flank(DIP), -1), ...flank(DIP)]], [[g.b + GAP, g.a - GAP]], skin.body);
   skin.stripes ??= mat(0xffffff, {map: tex(512, 128, (c, w, h) => { c.fillStyle = '#ffc71f'; c.fillRect(0, 0, w, h); c.fillStyle = '#14171c'; for (let x = -128; x < w; x += 128) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + 64, h); c.lineTo(x + 192, 0); c.lineTo(x + 128, 0); c.fill(); } })});
   for (const [s, d] of [[g.a, 1], [g.b, -1]]) {
     const p = F(s, 0), h = T.at(s).h, c = Math.cos(h), i = Math.sin(h), top = p.y - 5, high = Math.min(top, 38), mid = top - high / 2, m = new THREE.Matrix4().makeRotationY(-h).setPosition(p.x, 0, p.z);
@@ -277,14 +328,14 @@ function cage(g) { // hoops that carry the barrel roll, joined by three bars; th
     for (const k of [-1, 1]) {
       let a = s - 90, b = s + 90; for (let j = 0; j < 20; j++) { const e = (a + b) / 2; if (F(e, k * (HALF - 9), -5).applyMatrix4(back).x < f[i]) a = e; else b = e; } // where the edge of the track passes through the hoop
       const p = F(a, k * (HALF - 9), -5).applyMatrix4(back), r = Math.hypot(p.y - y, p.z); beam(p.clone().applyMatrix4(m), V(f[i], y + (p.y - y) / r * q, p.z / r * q).applyMatrix4(m), leg, 3.4);
-      const n = P(f[i], k * .75); beam(V(n.x, 0, n.z), n, leg, 5); put3(G.cyl, leg, n.x, 1.5, n.z, 12, 3, 12); post(n.x, n.z, 5, n.y);
+      const n = P(f[i], k * .75); stack(V(n.x, 0, n.z), n, 3.6); put3(G.cyl, leg, n.x, 1.5, n.z, 12, 3, 12); post(n.x, n.z, 5, n.y);
     }
     if (i) for (const a of [-2.1, 0, 2.1]) beam(P(f[i - 1], a), P(f[i], a), leg, 3);
   });
-  for (const t of [.07, .13, .87, .93]) { const p = F(at(t), 0, -5); put3(G.cyl, leg, p.x, p.y / 2, p.z, 4, p.y, 4); put3(G.cyl, leg, p.x, 1.2, p.z, 10, 2.4, 10); post(p.x, p.z, 5, p.y); }
+  for (const t of [.07, .13, .87, .93]) { const p = F(at(t), 0, -5); stack(V(p.x, 0, p.z), p, 4); put3(G.cyl, leg, p.x, 1.2, p.z, 10, 2.4, 10); post(p.x, p.z, 5, p.y); }
 }
-// Colour of the plastic with a fine grain; part = how large a piece of the pattern is used (0 and 512 are joints).
-function plastic(c, w, h, part) { c.fillStyle = '#363d46'; c.fillRect(0, 0, w, h); if (save.comic) return; /* the comic drawing would turn the grain into noise */ c.globalCompositeOperation = 'overlay'; c.globalAlpha = .2; c.drawImage(skin.grain.image, 0, part < 1024 ? 16 : 0, 512, part, 0, 0, w, h); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+// Colour of the plastic with a fine grain; part = how large a piece of the pattern is used.
+function plastic(c, w, h, part) { c.fillStyle = '#363d46'; c.fillRect(0, 0, w, h); if (save.comic) return; /* the comic drawing would turn the grain into noise */ c.globalCompositeOperation = 'overlay'; c.globalAlpha = .2; c.drawImage(skin.grain.image, 0, 0, 512, part, 0, 0, w, h); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
 function tile() { // surface of the crossroads piece with yellow hatching
   const w2 = HALF * 2; skin.tile?.map.dispose(); skin.tile?.dispose();
   skin.tile = mat(0xffffff, {shininess: 22, specular: 0x30353c, map: tex(1024, 1024, (c, w) => {
@@ -292,13 +343,16 @@ function tile() { // surface of the crossroads piece with yellow hatching
     for (let x = -w; x < 2 * w; x += 17 * k) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + w, w); c.moveTo(x + w, 0); c.lineTo(x, w); c.stroke(); } c.lineWidth = 5 * k; c.strokeRect(0, 0, w, w);
     c.fillStyle = '#363d46'; for (const o of lanes) { const a = (o + HALF - 6.6) * k; c.fillRect(a, 0, 13.2 * k, w); c.fillRect(0, a, w, 13.2 * k); }
   })});
+  skin.tileReal?.dispose(); skin.tileReal = twin(skin.tile, std(0xffffff, .26, {roughness: .5, envMap: SURF.sky, map: skin.tile.map}));
 }
 function crossing(z) { // crossroads piece: real slots in both directions and interrupted rails
   const w2 = HALF * 2, b = basis(z.bridge, 0).m, edge = [-HALF, ...lanes.flatMap(o => [o - SLOT, o + SLOT]), HALF];
-  const P = [], U = [], I = []; put3(G.box, skin.slot, 0, -4.6, 0, w2, .8, w2, null, b);
+  const P = [], U = [], I = []; put3(G.box, skin.slot, 0, -4.5, 0, w2 + .4, 1, w2 + .4, null, b);
   for (let i = 0; i < edge.length; i += 2) for (let j = 0; j < edge.length; j += 2) {
-    const [x0, x1, z0, z1] = [edge[i], edge[i + 1], edge[j], edge[j + 1]], k = P.length / 3; put3(G.box, skin.body, (x0 + x1) / 2, -2.55, (z0 + z1) / 2, x1 - x0, 5, z1 - z0, null, b);
-    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { const p = V(x, 0, z).applyMatrix4(b); P.push(p.x, p.y, p.z); U.push((x + HALF) / w2, (z + HALF) / w2); } I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    const [x0, x1, z0, z1] = [edge[i], edge[i + 1], edge[j], edge[j + 1]], k = P.length / 3, out = q => Math.abs(q) === HALF, low = q => out(q) ? q - Math.sign(q) * GAP : q, high = (q, d) => out(q) ? q + d * (GAP + CUT) : q + d * .3; // low = bottom of the bevel, high = top; d = direction into the piece
+    const [a, c, e, f] = [low(x0), low(x1), low(z0), low(z1)], [A, C, E, D] = [high(x0, 1), high(x1, -1), high(z0, 1), high(z1, -1)]; put3(G.box, skin.body, (x0 + x1) / 2, -(DIP + 5.01) / 2, (z0 + z1) / 2, x1 - x0, 4.99 - DIP, z1 - z0, null, b); // reaches under the joint, or the grass would show through it
+    const lo = [[a, e], [c, e], [c, f], [a, f]].map(([x, z]) => [x, -DIP, z]), hi = [[A, E], [C, E], [C, D], [A, D]].map(([x, z]) => [x, 0, z]);
+    [hi, ...lo.map((_, i) => [lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]])].forEach((face, i) => { for (const [x, y, z] of face) { const p = V(x, y, z).applyMatrix4(b); P.push(p.x, p.y, p.z); U.push((x + HALF) / w2, (z + HALF) / w2); } const n = k + i * 4; I.push(n, n + 2, n + 1, n, n + 3, n + 2); });
     const a0 = x0 + (i ? 7 : 0), a1 = x1 - (i < edge.length - 2 ? 7 : 0), c0 = z0 + (j ? 7 : 0), c1 = z1 - (j < edge.length - 2 ? 7 : 0), rail = (x, z, a, c) => put3(G.box, skin.steel, x, .15, z, a, .5, c, null, b);
     if (j) rail((a0 + a1) / 2, z0 + 2.5, a1 - a0, 2.3); if (j < edge.length - 2) rail((a0 + a1) / 2, z1 - 2.5, a1 - a0, 2.3);
     if (i) rail(x0 + 2.5, (c0 + c1) / 2, 2.3, c1 - c0); if (i < edge.length - 2) rail(x1 - 2.5, (c0 + c1) / 2, 2.3, c1 - c0);

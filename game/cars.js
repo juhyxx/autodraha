@@ -46,24 +46,29 @@ function surfaces() {
   const s2 = new THREE.Scene(), pane = (yaw, el, w, h, f) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(f, f, f * .96), side: THREE.DoubleSide})); e.position.setFromSphericalCoords(40, Math.PI / 2 - el, yaw); e.lookAt(0, 0, 0); s2.add(e); };
   s2.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({side: THREE.BackSide, map: tex(16, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8d99a6'); g.addColorStop(.3, '#6d7986'); g.addColorStop(.46, '#a9b5c0'); g.addColorStop(.5, '#59636e'); g.addColorStop(1, '#20262d'); c.fillStyle = g; c.fillRect(0, 0, w, h); })})));
   for (let i = 0; i < 8; i++) { pane(i * Math.PI / 4, .3, 9, 7, 5); pane(i * Math.PI / 4 + .4, .72, 12, 5, 6); } pane(0, Math.PI / 2 - .01, 16, 16, 5);
-  const shine = p.fromScene(s2, .004).texture; p.dispose();
+  const shine = p.fromScene(s2, .004).texture;
+  // Plastic outdoors mirrors the sky, the horizon and the lawn, and softly the sun.
+  const s3 = new THREE.Scene(); s3.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({side: THREE.BackSide, map: tex(16, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4f96dc'); g.addColorStop(.3, '#9cc8ee'); g.addColorStop(.49, '#eaf4fb'); g.addColorStop(.52, '#8ba377'); g.addColorStop(1, '#4a6a3a'); c.fillStyle = g; c.fillRect(0, 0, w, h); })})));
+  const spot = new THREE.Mesh(new THREE.SphereGeometry(7, 16, 12), new THREE.MeshBasicMaterial({color: new THREE.Color(9, 8.4, 7)})); spot.position.copy(sun.position).setLength(40); s3.add(spot); const sky = p.fromScene(s3, .01).texture; p.dispose();
   // One material for the whole car: each vertex carries the roughness, metalness and reflection strength (negative reflection = it glows).
-  const one = new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, side: THREE.DoubleSide, shadowSide: THREE.BackSide}); // double-sided: body panels and wheel discs are thin surfaces
+  const one = new THREE[PHONE ? 'MeshStandardMaterial' : 'MeshPhysicalMaterial']({...PHONE ? {} : {clearcoat: 1, clearcoatRoughness: .05} /* clear lacquer, only over the paint */, vertexColors: true, envMap: env, side: THREE.DoubleSide, shadowSide: THREE.BackSide}); // double-sided: body panels and wheel discs are thin surfaces
   const low = one.clone(); // body: whatever faces down and is low is the underbody of dark silver metal
   low.customProgramCacheKey = () => 'underbody'; low.onBeforeCompile = q => {
     one.onBeforeCompile(q);
-    q.vertexShader = q.vertexShader.replace('varying vec3 vSurf;', 'varying vec3 vSurf; varying vec2 vLow;').replace('vSurf = surf;', 'vSurf = surf; vLow = vec2(normal.y, position.y);');
-    q.fragmentShader = q.fragmentShader.replace('varying vec3 vSurf;', 'varying vec3 vSurf; varying vec2 vLow;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat edge = max(fwidth(vLow.x), .002), belly = step(0., vSurf.z) * step(vLow.y, 5.6) * (1. - smoothstep(-edge, edge, vLow.x + .5)); srf = mix(vSurf, vec3(.36, 1., 1.15), belly); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.125, .127, .132), belly);');
+    q.vertexShader = q.vertexShader.replace('varying vec3 vSurf;', 'varying vec3 vSurf; varying vec3 vLow;').replace('vSurf = surf;', 'vSurf = surf; vLow = vec3(normal.y, position.yz);');
+    q.fragmentShader = q.fragmentShader.replace('varying vec3 vSurf;', 'varying vec3 vSurf; varying vec3 vLow;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat edge = max(fwidth(vLow.x), .002), belly = step(0., vSurf.z) * step(vLow.y, 5.6) * (1. - smoothstep(-edge, edge, vLow.x + .5)); srf = mix(vSurf, vec3(.36, 1., 1.15), belly); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.125, .127, .132), belly);\nfloat thin = fwidth(vLow.z); diffuseColor.rgb *= 1. - .3 * paint * (1. - belly) * (1. - smoothstep(.04, .04 + thin, abs(vLow.z))) * (1. - smoothstep(.08, .4, thin));'); // a faint seam left by the mould along the middle
   };
   one.onBeforeCompile = q => {
+    q.uniforms.coat = COAT;
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 surf; varying vec3 vSurf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf;');
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSurf; vec3 srf;').replace('#include <color_fragment>', 'srf = vSurf;\n#include <color_fragment>').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = srf.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = srf.y;')
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float coat; varying vec3 vSurf; vec3 srf; float paint;').replace('#include <color_fragment>', 'srf = vSurf; paint = coat * (1. - smoothstep(.02, .05, abs(srf.x - .24)));\n#include <color_fragment>').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = srf.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = srf.y;')
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('* envMapIntensity;', '* envMapIntensity * max(srf.z, 0.);'))
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= paint;\n#endif')
       .replace('#include <emissivemap_fragment>', 'if (srf.z < 0.) { totalEmissiveRadiance = vColor.rgb; diffuseColor.rgb = vec3(0.); }');
   };
   const [shell, lowShell] = [one, low].map(m => { const e = m.clone(); e.side = THREE.FrontSide; e.onBeforeCompile = m.onBeforeCompile; e.customProgramCacheKey = m.customProgramCacheKey; return e; });
-  SURF = {one, low, shell, lowShell, s: new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, roughness: .04, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5}), env, shine};
+  SURF = {one, low, shell, lowShell, s: new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, roughness: .04, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5}), env, shine, sky};
 }
 const SHINE = {l: [.24, 0, .75], m: [.85, 0, .5], k: [.17, 1, 1.25], g: [.06, 0, 1.1], e: [1, 0, -1]};
 // Places of the decals on the shared sheet: [x, y, width, height]

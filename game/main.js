@@ -15,7 +15,7 @@ function frame(t) {
   if (!paused) drift(dt);
   work(); hum(); panels(); showcase(dt); draw(paused ? 0 : dt);
   // When the computer cannot keep up and frames are dropped, the resolution goes down.
-  if (dt < .1 && phase !== 'menu' && !paused) { seen++; if (dt > Math.max(beat, 1 / 62) * 1.5) slow++; if (seen === 60) { const least = Math.max(.8, Math.min(2, devicePixelRatio || 1) / 2); if (slow > 8 && ratio > least) { ratio = Math.max(least, ratio * .85); resize(); } seen = slow = 0; } }
+  if (dt < .1 && phase !== 'menu' && !paused) { seen++; if (dt > Math.max(beat, 1 / 62) * 1.5) slow++; if (seen === 60) { const least = Math.max(.8, Math.min(2, devicePixelRatio || 1) / 2); if (slow > 8 && ratio > least) { ratio = Math.max(least, ratio * .85); resize(); } else if (slow > 8) rich = false; /* the last resort: no corner shades and no blur */ seen = slow = 0; } }
 }
 function boot(d) {
   seats(); init3d(); setTrack(); viewTxt(); toMenu(); if (!R) say('3D graphics (WebGL) is turned off in this browser.');

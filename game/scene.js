@@ -115,7 +115,7 @@ function tumble(c, dt) {
     const dx = c.fx - o.x, dy = c.fy - o.y; if (o.hit || Math.abs(dx) > 75 || Math.abs(dy) > 75 || c.fz - 4 > o.top) continue;
     const dn = dx * o.nx + dy * o.ny, dt2 = dy * o.nx - dx * o.ny, a = reach(c.fh, o.nx, o.ny) + 1.5 - Math.abs(dn), b = reach(c.fh, -o.ny, o.nx) + o.w - Math.abs(dt2); if (a <= 0 || b <= 0) continue;
     const e = a < b ? Math.sign(dn) || 1 : Math.sign(dt2) || 1, n = a < b ? V(o.nx * e, 0, o.ny * e) : V(-o.ny * e, 0, o.nx * e), at = clamp(dt2, -o.w, o.w) - dt2, was = v.clone(), hit = push(n, V(-o.nx * dn - o.ny * at, 2, -o.ny * dn + o.nx * at), .5, .15, 'board');
-    if (hit > 25) { const way = Math.sign(was.x * o.nx + was.z * o.ny) || 1; Object.assign(o, {hit: 1e-6, way, a: .01, va: clamp(hit / 24, 2.5, 15), vx: was.x * .4, vy: was.z * .4, end: Math.PI / 2 - Math.asin(clamp(under(o.x + o.nx * way * o.top * .8, o.y + o.ny * way * o.top * .8, 12) / o.top, 0, .6))}); }
+    if (hit > 25) { const way = Math.sign(was.x * o.nx + was.z * o.ny) || 1; Object.assign(o, {hit: 1e-6, way, a: .01, va: clamp(hit / 24, 2.5, 15), vx: was.x * .4, vy: was.z * .4, end: LEAN - Math.asin(clamp(under(o.x + o.nx * way * o.top * .8, o.y + o.ny * way * o.top * .8, 12) / o.top, 0, .6))}); }
   }
   c.fz += Math.max(0, sink - .2) * .35;
   if (grounded > 2 && v.lengthSq() < 900 && w.lengthSq() < 4) { v.multiplyScalar(.9); w.multiplyScalar(.85); }
@@ -127,6 +127,7 @@ function thud(c, v, on = 'car') { // impact in flight; on = what it hit; the fir
   const first = c.drop && v > 150; if (first) { c.drop = false; c.pow = WORDS[c.crashes % 5]; puff(c, 10); }
   if (phase !== 'menu') bounce(c.i, v, on);
 }
+const FOOT = 5, LEAN = Math.PI / 2 + .1; // radius of the round bases of a sign; a toppled sign lies on their edge and on the top of the board, so it tips a little past level
 function topple(dt) { // a toppled sign stays down until the next race
   for (const o of T.signs) {
     if (!o.hit || o.still) continue; o.hit += dt; o.moved = true;
@@ -139,7 +140,7 @@ function topple(dt) { // a toppled sign stays down until the next race
     if (near && o.hit > 1.2 && !o.goal) search: for (let r = 6; r < 200; r += 6) for (let k = 0; k < 16; k++) { const x = o.px + Math.cos(k * Math.PI / 8) * r, y = o.py + Math.sin(k * Math.PI / 8) * r; if (!over(x, y)) { o.goal = [x, y]; break search; } } // stuck between branches: the nearest free place
     if (o.goal) { const e = 1 - Math.exp(-5 * dt); o.px += (o.goal[0] - o.px) * e; o.py += (o.goal[1] - o.py) * e; }
     else if (near) { const d = Math.hypot(...near) || 1; o.px += near[0] / d * 90 * dt; o.py += near[1] / d * 90 * dt; }
-    o.end = Math.PI / 2 - Math.asin(clamp(under(o.x + o.px + nx * o.top * .8, o.y + o.py + ny * o.top * .8, 12) / o.top, 0, .6));
+    o.end = LEAN - Math.asin(clamp(under(o.x + o.px + nx * o.top * .8, o.y + o.py + ny * o.top * .8, 12) / o.top, 0, .6));
     o.va += FALL * Math.sin(o.a) * 1.3 / o.top * dt; o.a += o.va * dt; if (o.a > o.end) { o.a = o.end; o.va = o.va > 2 ? -o.va * .25 : 0; }
     if (!o.va && !near && Math.hypot(o.vx, o.vy) < 2 || o.hit > 4) o.still = true;
   }
