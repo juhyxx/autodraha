@@ -1,0 +1,20 @@
+{
+  "name": "Loop",
+  "ver": " v3",
+  "note": "Hit the loop flat out and stay on the throttle, or you will drop. You can collide at the crossroads.",
+  "start": 0.5,
+  "level": true,
+  "loops": [{"i":8,"r":80,"shift":-156,"run":640}],
+  "pts": [
+    [630, -35, 105],
+    [630, 260, 100],
+    [-135, 260, 105],
+    [-135, -35, 105],
+    [330, -35, 100],
+    [330, 500, 90],
+    [-135, 500, 90],
+    [-135, 740, 90],
+    [1360, 584, 175],
+    [1360, -35, 140]
+  ]
+}

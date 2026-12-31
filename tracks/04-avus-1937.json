@@ -1,0 +1,17 @@
+{
+  "name": "AVUS 1937",
+  "ver": " v2",
+  "tilt": 34,
+  "note": "Berlin speed track: two straights, a banked north curve and a tight south hairpin. Simplified shape.",
+  "start": 0.4,
+  "pts": [
+    [530, 230, 145],
+    [285, 30, 310, 1],
+    [-255, 30, 310, 1],
+    [-255, 680, 310, 1],
+    [285, 680, 310, 1],
+    [530, 480, 145],
+    [1475, 480, 100],
+    [1475, 230, 100]
+  ]
+}

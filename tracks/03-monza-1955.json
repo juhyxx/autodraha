@@ -1,0 +1,18 @@
+{
+  "name": "Monza 1955",
+  "ver": " v2",
+  "tilt": 28,
+  "note": "Road course and banked oval in one lap, passing the pit straight twice. Simplified shape.",
+  "start": 0.45,
+  "pts": [
+    [1365, -30, 170],
+    [1365, 325, 115],
+    [1215, 480, 115],
+    [75, 480, 115],
+    [75, 205, 115],
+    [1020, 205, 220, 1],
+    [1020, 730, 220, 1],
+    [-165, 730, 260, 1],
+    [-165, -30, 260, 1]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Suzuka 1962",
+  "ver": " v3",
+  "note": "Japan’s figure eight with esses and a bridge, before the chicane was added. Simplified shape.",
+  "start": 0.4,
+  "pts": [
+    [1385, -35, 130],
+    [1385, 250, 110],
+    [1110, 250, 130],
+    [895, 460, 130],
+    [335, 460, 130],
+    [120, 235, 130],
+    [-185, 235, 110],
+    [-185, 870, 130],
+    [630, 870, 100],
+    [630, -35, 125]
+  ]
+}

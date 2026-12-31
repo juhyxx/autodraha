@@ -1,0 +1,16 @@
+{
+  "name": "Figure Eight",
+  "ver": " v2",
+  "note": "The classic from the box: two loops and a bridge in the middle.",
+  "start": 0.5,
+  "pts": [
+    [400, -20, 120],
+    [800, 730, 120],
+    [1375, 730, 150],
+    [1375, -20, 150],
+    [800, -20, 120],
+    [400, 730, 120],
+    [-175, 730, 150],
+    [-175, -20, 150]
+  ]
+}

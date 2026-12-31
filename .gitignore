@@ -1,5 +1,6 @@
-# vyrobí se spuštěním modely/auta.py
-modely/*.blend
-modely/*.blend1
+# made by running models/cars.py
+models/*.blend
+models/*.blend1
 .vscode/
 .DS_Store
+__pycache__/

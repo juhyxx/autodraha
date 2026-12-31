@@ -1,0 +1,177 @@
+:root{color-scheme:light dark;
+  --rug:light-dark(#46a9e6,#12335a);--ink:light-dark(#0c1f36,#f2f7fc);
+  --card:light-dark(#fff,#0b1d33);--line:light-dark(#c3d3e2,#33506f);
+  --red:#d9102b;--dark:#0c1f36}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--rug);color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif;
+  display:grid;grid-template-rows:auto auto minmax(230px,1fr) auto;overflow-x:clip;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none} /* a long press must not select text */
+input:enabled{user-select:text;-webkit-user-select:text}
+/* Fixed rows: the track selection hides during a race and the scene must not jump into its row. */
+header{grid-row:1}#tracks{grid-row:2}#stage{grid-row:3}footer{grid-row:4}
+h1,h2,.big,.go{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+
+header{display:flex;align-items:center;gap:8px;padding:6px 16px}
+h1{font-size:34px;margin-right:auto}
+header button,.sec{min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:8px;background:none;font-weight:700}
+.step{display:flex;align-items:center;gap:10px;font-weight:700}
+.step>div{display:grid;grid-template-columns:44px minmax(84px,1fr) 44px;align-items:center;height:44px;border-radius:8px;background:#dce7f0;color:#0c1f36;overflow:hidden;text-align:center}
+.step button{align-self:stretch;min-height:0;border:0;border-radius:0;background:none;color:inherit;font:800 36px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding:0 0 7px}.step button:hover{background:#0c1f361a}
+.step button:focus-visible{outline-color:#0c1f36;outline-offset:-4px;border-radius:8px}
+header #snd,header #sky{flex:none;width:48px;height:44px;padding:0;display:grid;place-items:center}#snd svg,#sky svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+body:not(.racing) #snd,body:not(.racing) #sky{background:var(--card);border-color:var(--line)}:is(#snd,#sky)[aria-pressed=true] .off,:is(#snd,#sky)[aria-pressed=false] .on{display:none}
+#look{white-space:nowrap}body:not(.racing) #look{background:var(--card);border-color:var(--line)}header #look[aria-pressed=true]{background:#ffe23a;border-color:#0b0a12;color:#0b0a12;box-shadow:3px 3px 0 #0b0a12}
+#run{display:flex;align-items:center;gap:8px}
+#where{font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-right:4px}h1+#fMag+#where{margin-right:auto}
+#clock{font-size:40px;font-variant-numeric:tabular-nums;margin-right:8px}
+
+#stage{position:relative;overflow:hidden}
+#panes div{position:absolute;border:4px solid var(--c);pointer-events:none}
+#panes b{position:absolute;left:0;bottom:0;background:var(--c);color:var(--t);padding:1px 12px 3px 8px;border-radius:0 10px 0 0;font:italic 800 20px/1.2 "Barlow Condensed","Arial Narrow",sans-serif}
+#mini{position:absolute;top:10px;left:50%;width:clamp(110px,15vw,190px);transform:translateX(-50%);padding:6px 8px 2px;border-radius:12px;background:#0c1f36d9;pointer-events:none}
+#mini svg{display:block;width:100%}#mini path{fill:none;stroke:#fff;stroke-width:26;stroke-linejoin:round}#mini circle{stroke:#0c1f36;stroke-width:9}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;pointer-events:none;text-align:center}
+/* Start lights: a black metal box with screws and three large LEDs in metal bezels. */
+#lamps{--s:radial-gradient(circle closest-side,#d3dae1,#79828d 60%,#2a2f36 80%,#0000);display:flex;gap:16px;padding:18px 30px;border-radius:12px;border:1px solid #000;
+  background:var(--s) 7px 7px/10px 10px,var(--s) calc(100% - 7px) 7px/10px 10px,var(--s) 7px calc(100% - 7px)/10px 10px,var(--s) calc(100% - 7px) calc(100% - 7px)/10px 10px,linear-gradient(#3a4049,#1d2127 12%,#14171c 88%,#0a0c0f);background-repeat:no-repeat;
+  box-shadow:inset 0 1px 0 #ffffff40,inset 0 -2px 3px #000a,0 10px 24px #0008}
+#lamps i{position:relative;width:62px;height:62px;border-radius:50%;background:conic-gradient(from 30deg,#f4f7fa,#7d8792 14%,#dfe5ea 27%,#59626c 42%,#cdd5dc 55%,#6d7782 70%,#eef2f5 84%,#808a95 93%,#f4f7fa);box-shadow:0 2px 4px #000c,inset 0 0 0 1px #0006}
+#lamps i::before{content:"";position:absolute;border-radius:50%;inset:7px;box-shadow:0 0 0 2px #0b0d10;--h:.34;
+  --d:radial-gradient(37% 25% at 50% 23%,rgb(255 255 255/var(--h)),rgb(255 255 255/calc(var(--h)*.55)) 45%,#fff0),radial-gradient(38% 13% at 50% 91%,rgb(255 255 255/calc(var(--h)*.4)),#fff0),radial-gradient(circle closest-side,#0000 50%,#0002 72%,#0009);
+  background:var(--d),radial-gradient(circle at 50% 60%,#525a64,#3a414a 45%,#23282e 70%)}
+#lamps i.r::before{--h:.8;background:var(--d),radial-gradient(circle at 50% 60%,#ff7a68,#ff3b3c 32%,#f5182a 70%);box-shadow:0 0 0 2px #3a0207,0 0 16px 2px #ff3040b0,0 0 34px 8px #ff203050}
+#lamps i.g::before{--h:.8;background:var(--d),radial-gradient(circle at 50% 60%,#86ffa2,#3aec6c 32%,#12cf50 70%);box-shadow:0 0 0 2px #022e12,0 0 16px 2px #2eea6cb0,0 0 34px 8px #1fe06050}
+@media(max-width:620px),(max-height:480px){#lamps{gap:12px;padding:14px 26px}#lamps i{width:50px;height:50px}#lamps i::before{inset:6px}}
+#msg{font-size:clamp(28px,5vw,52px);background:#0c1f36;color:#fff;padding:6px 22px 9px;border-radius:10px}
+
+/* Comic look: frames, bubbles and sound words on impact. */
+#pows{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#pows svg{position:absolute;width:clamp(150px,19vw,270px);margin:-7% 0 0 calc(clamp(150px,19vw,270px)/-2);overflow:visible;animation:pow .95s both}
+#pows path{stroke:#0b0a12;stroke-width:5;stroke-linejoin:round}#pows text{font:italic 800 52px "Barlow Condensed","Arial Narrow",sans-serif;text-anchor:middle;fill:#fff;stroke:#0b0a12;stroke-width:9;stroke-linejoin:round;paint-order:stroke}
+@keyframes pow{0%{transform:scale(.2) rotate(-14deg)}14%{transform:scale(1.15) rotate(-7deg)}24%,80%{transform:rotate(-7deg);opacity:1}100%{transform:scale(1.05) rotate(-7deg);opacity:0}}
+.comic #panes div{box-shadow:inset 0 0 0 4px #0b0a12}
+.comic #msg{background:#fff;color:#0b0a12;border:4px solid #0b0a12;border-radius:26px;box-shadow:6px 6px 0 #0b0a12}.comic #lamps{border:4px solid #0b0a12;box-shadow:6px 6px 0 #0b0a12}
+
+#setup,#tracks{background:var(--card);padding:10px 16px 12px;display:grid;gap:8px}
+#tracks{grid-template-columns:minmax(0,380px) 210px 232px minmax(0,1fr);align-items:center;gap:8px 22px}
+#fTrack{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;height:78px;border-radius:10px;background:#dce7f0;color:#0c1f36;overflow:hidden}
+#fTrack button{border:0;background:none;font:800 46px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding:0 0 9px}#fTrack button:hover{background:#0c1f361a}
+#fTrack button:focus-visible{outline-color:#0c1f36;outline-offset:-4px;border-radius:10px}
+#fTrack>div{display:flex;align-items:center;gap:16px}
+#fTrack svg{flex:none;display:block;width:112px;height:66px;fill:none;stroke:currentColor;stroke-width:42;stroke-linejoin:round}
+#tName{display:block;font-size:28px;white-space:nowrap}#tNum{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+#tracks p{margin:0;font-size:15px}
+#opts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}#opts #fView{flex:0 1 330px}#fView>div{flex:1;height:52px;font-size:17px}#opts .go{flex:0 1 min(420px,40%);width:auto;min-height:66px;font-size:42px}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:6px}
+legend{float:left;flex:none;font-weight:700;padding:0 4px 0 0}
+fieldset label{flex:1;position:relative;display:grid;place-items:center;min-height:44px;border:2px solid var(--line);border-radius:8px;cursor:pointer;font-weight:700;font-size:15px;text-align:center}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+fieldset label:has(:checked){background:var(--ink);border-color:var(--ink);color:var(--card)}
+fieldset label:has(:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+.go{width:100%;min-height:50px;font-size:28px;border:0;border-radius:8px;background:var(--red);color:#fff}
+.go:hover{background:#b80c23}
+
+#pls{display:flex}
+.pick{position:relative;margin-top:4px;border-radius:10px;background:#dce7f0;color:#0c1f36;overflow:hidden}.pick img{display:block;width:100%;height:92px;object-fit:contain}
+.spin{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}@media(prefers-reduced-motion:reduce){.spin{display:none}}
+.pick button{position:absolute;z-index:1;top:0;bottom:0;width:44px;border:0;background:none;font:800 40px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding:0 8px 8px}.pick button:first-child{left:0;text-align:left}.pick button:last-child{right:0;text-align:right}
+.pl .pick button:focus-visible{outline-color:#0c1f36;outline-offset:-4px;border-radius:10px}
+.pick2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:15px;line-height:1.15;margin-top:4px}
+.pick2 button{flex:none;width:44px;height:28px;border:3px solid currentColor;border-radius:15px;background:var(--p)}.pick2 button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--c)}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;font-size:14px;line-height:1.3}.stat .bar{height:8px;margin:0}
+.thumbs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.thumbs button{position:relative;border:3px solid transparent;border-radius:9px;background:#dce7f0;padding:0;overflow:hidden}.thumbs img{display:block;width:100%;height:42px;object-fit:contain}
+.thumbs button:hover{border-color:#0c1f3666}.thumbs button[aria-pressed=true]{border-color:#0c1f36;box-shadow:0 0 0 2px #fff}
+@media(min-width:1001px){body:not(.racing) .duo>div{display:grid;grid-template-columns:250px minmax(0,1fr);gap:5px 18px;align-content:start}.duo input,.duo .thumbs{grid-column:1/-1}.duo .pick{grid-row:2/5;margin:0}.duo .pick img{height:118px}.duo .pick2{font-size:20px;margin:0;align-self:end}.duo .stat{font-size:15px}.duo .thumbs{grid-row:5}}
+@media(max-width:1000px){.thumbs{display:none}}
+.dial{display:none;width:131px;height:131px}.dial text{fill:#fff;text-anchor:middle;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800}.hand{transform:rotate(-135deg);transform-origin:60px 60px}
+.racing .pick,.racing .pick2,.racing .stat,.racing .thumbs,body:not(.racing) :is(.lap,.pos,.spd){display:none}
+.pl{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 18px;align-items:center;background:var(--c);color:var(--t)}
+.pl :focus-visible{outline-color:currentColor}
+.pl input{width:100%;border:0;border-bottom:2px dashed currentColor;border-radius:0;background:none;padding:2px 0;
+  font:italic 800 26px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.pl input:disabled{border-color:transparent;opacity:1;-webkit-text-fill-color:currentColor}
+.lap{font-size:40px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lap small{font-size:20px}
+/* Mechanical lap counter: digits on rotating drums behind a window. */
+.odo{display:inline-flex;gap:.05em;padding:.06em;margin:-.12em .1em -.12em 0;border-radius:.14em;vertical-align:-.1em;font-size:.94em;background:linear-gradient(#eef2f5,#8d97a1 30%,#5c656f 70%,#aab3bb);box-shadow:0 1px 2px #0008,inset 0 0 0 1px #0004;font-style:normal}
+.odo>span{position:relative;display:block;width:.68em;height:1.04em;overflow:hidden;border-radius:.06em;background:#15181c;color:#f6f3ea}
+.odo>span::after{content:"";position:absolute;inset:0;background:linear-gradient(#000d,#0004 24%,#ffffff24 44%,#0000 58%,#0005 78%,#000d);box-shadow:inset 0 0 0 1px #000b}
+.odo b{display:block;font-weight:800;text-align:center;will-change:transform}.odo i{display:block;height:1.04em;line-height:1.02;font-style:normal}
+.inf{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:12px;border-radius:6px;background:#0003;overflow:hidden;margin-top:3px}
+.bar b{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:0 0;background:currentColor}
+.gas{border:0;background:none;padding:0;width:96px;height:131px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gas svg{display:block;width:100%;height:100%;pointer-events:none}
+.gas g{transition:transform .06s}
+.gas.on g{transform:translateY(17px)}
+
+dialog{border:0;border-radius:16px;padding:0;width:min(620px,calc(100vw - 24px));background:var(--card);color:var(--ink);overflow:hidden auto}
+dialog::backdrop{background:#0c1f3699}
+#win{padding:22px 26px 20px}
+#win h2{font-size:46px;overflow-wrap:anywhere}#win p{margin:4px 0 0}
+#res{display:grid;gap:14px;padding:20px 26px 24px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+td:first-child,th:first-child{text-align:left}td:first-child{font-weight:700}td i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-1px;border:1px solid #0003}
+
+@media(max-width:1380px){#tracks{grid-template-columns:minmax(0,1fr) 260px 280px}#tracks p{grid-column:1/-1}}
+@media(max-width:1000px){
+  .racing h1{display:none}#run{flex:1 0 auto}
+  #tracks{grid-template-columns:minmax(0,1fr) 200px 222px}
+  .many .pl{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding:8px 10px;gap:4px}
+  .many .pl>div{width:100%}.many .pl input{text-align:center;font-size:21px}.many .lap{font-size:30px}
+  .many .gas{width:100%;height:100px}.pick img{height:72px}
+}
+@media(max-width:820px){body:not(.phone) #tracks{grid-template-columns:repeat(2,minmax(0,1fr))}body:not(.phone) #fTrack{grid-column:1/-1}}
+@media(min-width:621px){.phone #tracks{grid-template-columns:minmax(0,1fr) 210px}}
+@media(max-width:620px){
+  body{grid-template-rows:auto auto minmax(215px,1fr) auto}
+  h1{font-size:28px}header{padding:8px 12px 0;gap:6px;flex-wrap:wrap}#fMag{order:3;flex:1 1 100%;padding-bottom:8px}#fMag>div{flex:1;grid-template-columns:52px 1fr 52px}header button{padding:0 10px;font-size:15px}header button{white-space:nowrap}.racing h1{display:none}#clock{font-size:30px}#run{flex:1 1 100%}#run #clock{margin-right:auto}#where{order:3;flex:1 1 100%;font-size:22px;line-height:1;padding-bottom:7px}
+  #tracks,body:not(.phone) #tracks{grid-template-columns:minmax(0,1fr)}#fLaps legend,#fNum legend{width:70px}#fView>span{width:60px}#fTrack{height:66px}#fTrack svg{width:92px;height:56px}#tName{font-size:24px}#tracks p{font-size:14px;line-height:1.3;min-height:5.2em}
+  #opts{gap:6px}#opts{row-gap:16px}#opts #fView,#opts .go{flex:1 1 100%}.racing #snd,.racing #sky,.racing #look{display:none}#setup,#tracks{gap:6px}
+  .pl{padding:8px 12px;gap:2px 8px}.gas{width:78px;height:106px}.lap{font-size:26px;line-height:1.3}.lap small{font-size:15px}
+  .pl input{font-size:20px}.inf{font-size:13px}.many .pl{padding:6px}.pick img{height:46px}.pick button{width:30px;font-size:30px;padding-inline:4px}.stat{font-size:12px;gap:0 5px}.pick2{font-size:13px;gap:4px}.pick2 button{width:30px;height:26px}.many .pl input{font-size:17px}.many .lap{font-size:26px}
+  th,td{font-size:14px;padding:8px 3px}#win,#res{padding-inline:16px}
+}
+@media(max-height:760px) and (min-width:1001px){.dial{width:104px;height:104px}.gas{width:76px;height:104px}.lap{font-size:30px}.pl{padding-block:6px}.pl input{font-size:22px}#setup,#tracks{gap:5px;padding-block:6px}.pick img{height:66px}.duo .pick img{height:84px}.duo .pick2{font-size:17px}.thumbs{grid-template-columns:repeat(10,1fr);gap:4px}.thumbs img{height:30px;object-fit:contain}}
+/* During a race the strip is low and both the speedometer and the controller stick out of it over the track. */
+footer{position:relative}.racing footer{touch-action:none}
+.racing{grid-template-rows:auto auto minmax(90px,1fr) auto} /* phone in landscape: the controllers must fit on the screen */
+/* On a touch screen the controller makes sense only during a race; a phone fits two players, so there is nothing to choose from. */
+.touch:not(.racing) .gas,.phone #fNum{display:none}
+/* Inside the strip the content follows the strip width: name and state, lap counter, large position, speedometer and controller. */
+.racing .pl{container-type:inline-size;height:70px;padding:0 14px;gap:0 10px;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:100%;justify-items:stretch;text-align:left}
+.racing .pl>*{--d:131px;--g:96px}
+.racing .dial{display:block;width:var(--d);height:var(--d);align-self:end;margin-bottom:6px}
+.racing .pl .gas{width:var(--g);height:calc(var(--g)*1.365);align-self:end;margin-bottom:6px}
+.racing .pl>div{display:grid;grid-template:"name lap pos" auto "inf lap pos" auto/minmax(0,1fr) auto auto;gap:0 20px;align-content:center;align-items:center;height:100%;overflow-y:clip}
+.racing .pl input{grid-area:name;height:30px;min-height:0;padding:0;border:0;font-size:26px;text-align:left}
+.racing .pl .inf{grid-area:inf;line-height:1.2;min-height:1.2em}.racing .pl .spd{display:none}
+.racing .pl .lap{grid-area:lap;font-size:34px;line-height:1.05}
+.pos{grid-area:pos;font-size:64px;line-height:.9;min-width:1.25em;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pos small{font-size:.42em;line-height:0;vertical-align:.85em;margin-left:.06em}
+.racing #panes b{display:none}
+@media(max-height:760px){.racing .pl>*{--d:104px;--g:76px}}
+@container(max-width:560px){.racing .pl>*{--d:104px;--g:76px}.racing .pl>div{grid-template:"name pos" auto "lap pos" auto/minmax(0,1fr) auto;gap:0 8px}.racing .pl>div>.inf{display:none}.racing .pl .lap{font-size:26px}.racing .pl input{font-size:22px;height:26px}.pos{font-size:56px;min-width:0}}
+@container(max-width:350px){.racing .pl>*{--d:84px;--g:62px}.pos{font-size:44px}.racing .pl .lap{font-size:22px}.racing .pl input{font-size:18px;height:22px}}
+@container(max-width:270px){.racing .pl>div{grid-template:"pos" auto "lap" auto/minmax(0,1fr);justify-items:start}.racing .pl input{display:none}.pos{font-size:36px}}
+@container(max-width:200px){.racing .dial{display:none}}
+/* On a touch screen the controller must be big enough for a finger. */
+.touch.corners .pl>*{--g:96px}@container(max-width:270px){.touch.racing .pl>*{--d:72px;--g:84px}.touch.racing .pl .lap{font-size:19px}}
+/* Three and four players with their own views: each has a strip right under their view (height = BAR), with four the controllers are in the outer corners of the screen. */
+#stage,footer{grid-column:1}#over,#mini{z-index:2}
+.corners footer{grid-row:3;z-index:1;pointer-events:none}.corners .gas{pointer-events:auto}
+.corners #pls{height:100%;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.corners .pl{height:64px;align-self:end}
+.corners .four .pl:nth-child(odd){grid-template-columns:auto auto minmax(0,1fr)}.corners .four .pl:nth-child(odd)>div{order:3}.corners .four .pl:nth-child(odd)>.dial{order:2}
+/* A narrow screen with two players: a number with a bar instead of the speedometer. */
+@media(max-width:620px){.racing .duo{height:auto;padding:8px 12px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto}.racing .duo .dial{display:none}.racing .duo .gas{width:78px;height:106px;margin:0}
+  .racing .duo>div{grid-template:"name" auto "pos" auto "lap" auto "spd" auto/minmax(0,1fr);gap:2px;justify-items:start}.racing .duo>div>.spd{display:block;grid-area:spd;width:100%}.racing .duo input{display:block;font-size:20px;height:26px}.racing .duo .pos{font-size:42px}.racing .duo .lap{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.gas g{transition:none}#pows svg{animation:none;transform:rotate(-7deg)}}

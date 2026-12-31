@@ -1,0 +1,28 @@
+{
+  "name": "Stunt Track",
+  "ver": " v4",
+  "tilt": 45,
+  "lift": 56,
+  "hold": 1.35,
+  "note": "Banked hairpin, double spiral, a squeeze, a vertical hammerhead, three loops and a wall ride. Slow cars fall off!",
+  "start": 0.671,
+  "hammer": {"i":9,"rb":70,"rise":30},
+  "over": "ba",
+  "helix": {"i":7,"at":365,"r":115,"turns":2,"dir":1,"rise":72,"climb":840},
+  "slim": {"i":8,"at":310,"half":80},
+  "loops": [{"i":10,"r":80,"shift":-156,"run":480},{"i":10,"r":80,"shift":156,"run":320},{"i":10,"r":112,"shift":-170,"run":430}],
+  "pts": [
+    [180, 620, 110],
+    [0, 800, 110],
+    [-350, 800, 185, 1],
+    [-350, 430, 185, 1],
+    [330, 430, 90],
+    [330, 800, 90],
+    [700, 800, 90],
+    [700, 240, 90],
+    [-188, 240, 0],
+    [-188, 60, 0],
+    [1770, -110, 365, 2],
+    [1770, 620, 365, 2]
+  ]
+}

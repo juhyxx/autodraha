@@ -1,0 +1,13 @@
+{
+  "name": "Banked Oval",
+  "ver": " v2",
+  "tilt": 26,
+  "note": "Two banked corners. Flat out almost all the way, but only almost.",
+  "start": 0.5,
+  "pts": [
+    [1525, 550, 195, 1],
+    [1525, 160, 195, 1],
+    [-325, 160, 195, 1],
+    [-325, 550, 195, 1]
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "Stunt Track 2",
+  "ver": " v3",
+  "tilt": 36,
+  "hold": 1.25,
+  "back": 640,
+  "hug": 1.4,
+  "note": "Three humps, a squeeze, a flat hairpin, four big loops, a viaduct right through the middle of them and a vertical hammerhead. Ease off for the humps or you will take off, brake for the flat hairpin, keep the throttle down in the loops!",
+  "start": 0.4,
+  "humps": {"i":0,"at":1230,"n":3,"len":250,"h":44},
+  "slim": {"i":1,"at":440,"half":110},
+  "hammer": {"i":13,"rb":70,"rise":30},
+  "loops": [{"i":4,"r":95,"shift":156,"run":740},{"i":4,"r":95,"shift":-156,"run":480},{"i":6,"r":95,"shift":156,"run":350},{"i":6,"r":95,"shift":-156,"run":480}],
+  "pts": [
+    [-380, -215, 110],
+    [-380, 922, 135],
+    [-110, 922, 135],
+    [-110, 596, 100],
+    [1705, 596, 145, 1],
+    [1705, 306, 145, 1],
+    [185, 306, 165, 1],
+    [185, -25, 165, 1],
+    [730, -25, 100],
+    [730, 922, 100],
+    [1210, 922, 100],
+    [1210, -35, 90],
+    [1850, -35, 0],
+    [1850, -215, 0]
+  ]
+}
