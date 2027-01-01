@@ -87,8 +87,9 @@ fieldset label:has(:focus-visible){outline:3px solid var(--red);outline-offset:2
 .pick2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:15px;line-height:1.15;margin-top:4px}
 .pick2 button{flex:none;width:44px;height:28px;border:3px solid currentColor;border-radius:15px;background:var(--p)}.pick2 button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--c)}
 .stat{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;font-size:14px;line-height:1.3}.stat .bar{height:8px;margin:0}
-.thumbs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.thumbs button{position:relative;border:3px solid transparent;border-radius:9px;background:#dce7f0;padding:0;overflow:hidden}.thumbs img{display:block;width:100%;height:42px;object-fit:contain}
-.thumbs button:hover{border-color:#0c1f3666}.thumbs button[aria-pressed=true]{border-color:#0c1f36;box-shadow:0 0 0 2px #fff}
+.thumbs{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.thumbs button{position:relative;border:3px solid transparent;border-radius:9px;background:#dce7f0;padding:0;overflow:hidden}.thumbs img{display:block;width:100%;height:42px;object-fit:contain}
+.thumbs button:hover{box-shadow:0 0 0 2px #fff9}.thumbs button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #fff}.pl .thumbs button:focus-visible{outline-color:#fff}
+.comic :is(.pick,.thumbs button){background:#e5f4ff} /* the same as the drawn pictures, otherwise their edge would show */
 @media(min-width:1001px){body:not(.racing) .duo>div{display:grid;grid-template-columns:250px minmax(0,1fr);gap:5px 18px;align-content:start}.duo input,.duo .thumbs{grid-column:1/-1}.duo .pick{grid-row:2/5;margin:0}.duo .pick img{height:118px}.duo .pick2{font-size:20px;margin:0;align-self:end}.duo .stat{font-size:15px}.duo .thumbs{grid-row:5}}
 @media(max-width:1000px){.thumbs{display:none}}
 .dial{display:none;width:131px;height:131px}.dial text{fill:#fff;text-anchor:middle;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800}.hand{transform:rotate(-135deg);transform-origin:60px 60px}
@@ -144,7 +145,7 @@ td:first-child,th:first-child{text-align:left}td:first-child{font-weight:700}td 
   .pl input{font-size:20px}.inf{font-size:13px}.many .pl{padding:6px}.pick img{height:46px}.pick button{width:30px;font-size:30px;padding-inline:4px}.stat{font-size:12px;gap:0 5px}.pick2{font-size:13px;gap:4px}.pick2 button{width:30px;height:26px}.many .pl input{font-size:17px}.many .lap{font-size:26px}
   th,td{font-size:14px;padding:8px 3px}#win,#res{padding-inline:16px}
 }
-@media(max-height:760px) and (min-width:1001px){.dial{width:104px;height:104px}.gas{width:76px;height:104px}.lap{font-size:30px}.pl{padding-block:6px}.pl input{font-size:22px}#setup,#tracks{gap:5px;padding-block:6px}.pick img{height:66px}.duo .pick img{height:84px}.duo .pick2{font-size:17px}.thumbs{grid-template-columns:repeat(10,1fr);gap:4px}.thumbs img{height:30px;object-fit:contain}}
+@media(max-height:760px) and (min-width:1001px){.dial{width:104px;height:104px}.gas{width:76px;height:104px}.lap{font-size:30px}.pl{padding-block:6px}.pl input{font-size:22px}#setup,#tracks{gap:5px;padding-block:6px}.pick img{height:66px}.duo .pick img{height:84px}.duo .pick2{font-size:17px}.thumbs{grid-template-columns:repeat(11,1fr);gap:4px}.thumbs img{height:30px;object-fit:contain}}
 /* During a race the strip is low and both the speedometer and the controller stick out of it over the track. */
 footer{position:relative}.racing footer{touch-action:none}
 .racing{grid-template-rows:auto auto minmax(90px,1fr) auto} /* phone in landscape: the controllers must fit on the screen */

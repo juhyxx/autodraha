@@ -75,7 +75,7 @@ function draw(dt) {
     const p = c.off ? {x: c.fx, y: c.fy} : T.at(cs), e = $('m' + c.i); e.setAttribute('cx', p.x); e.setAttribute('cy', p.y);
   }
   if (T.toys.some(o => o.moved) || T.signs.some(o => o.moved)) still = null; // their shadow has to be drawn again
-  for (const [i, o] of T.toys.entries()) if (o.moved) { o.moved = false; T.blobs.setMatrixAt(i, new THREE.Matrix4().makeRotationY(-o.a).setPosition(o.x - W / 2, .15, o.y - H / 2).scale(V(56, 1, 29))); T.blobs.instanceMatrix.needsUpdate = true; o.g.matrix.makeRotationY(-o.a).setPosition(o.x - W / 2, o.h, o.y - H / 2).multiply(o.turn); o.g.matrixWorldNeedsUpdate = true; }
+  for (const [i, o] of T.toys.entries()) if (o.moved) { o.moved = false; if (turf) turf.stale = true; T.blobs.setMatrixAt(i, new THREE.Matrix4().makeRotationY(-o.a).setPosition(o.x - W / 2, .15, o.y - H / 2).scale(V(56, 1, 29))); T.blobs.instanceMatrix.needsUpdate = true; o.g.matrix.makeRotationY(-o.a).setPosition(o.x - W / 2, o.h, o.y - H / 2).multiply(o.turn); o.g.matrixWorldNeedsUpdate = true; }
   for (const o of T.signs) if (o.moved) {
     o.moved = false; const x = o.x - W / 2, z = o.y - H / 2, t = new THREE.Matrix4().makeTranslation(x + o.px, FOOT * Math.sin(o.a), z + o.py).multiply(new THREE.Matrix4().makeRotationAxis(V(o.ny * o.way || 0, 0, -o.nx * o.way || 0).normalize(), o.a)).multiply(new THREE.Matrix4().makeTranslation(-x, 0, -z));
     for (const [e, i, m] of o.parts) { e.setMatrixAt(i, t.clone().multiply(m)); e.instanceMatrix.needsUpdate = true; }
