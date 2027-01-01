@@ -8,6 +8,7 @@ To try the game: python3 build.py serve, then open http://localhost:8000 (each p
                   and parts (the model); the rest is edited by hand and anything missing gets a usual value:
                   speed and grip (1 = average), camera = [forward, height] of the cockpit view,
                   tall = tall body, lamp = where to put the tail light if the model has none,
+                  beam = [forward, height] of the headlights if they are not at the front,
                   motor = v8 | six | boxer | v12 | four | racing8 | twin, tone = pitch, open = 0 covered engine to 1 exposed engine
   game/*.js       game code, in the order given by CODE
 

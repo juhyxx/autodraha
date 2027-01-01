@@ -157,10 +157,17 @@ function tread() {
 const SPARKS = 200; let sparks = [], arc;
 function spark(c, n, wild = 1) {
   const b = seat(c.s, c.lane), rail = Math.random() < .5 ? -4.2 : 4.2, p = b.p.clone().addScaledVector(b.r, rail).addScaledVector(b.u, 1.2 + c.air), any = q => (Math.random() - .5) * q;
-  sparks.push({p: p.clone().addScaledVector(b.u, 1.5), v: b.f.clone().multiplyScalar(c.v), r: 3 + 1.6 * wild + any(1.2), t: 0, life: .07 + .03 * wild, glow: true, spin: Math.random() * 6.283});
-  for (let i = 0; i < n; i++) { const d = Math.random() < .7 ? Math.sign(rail) : -Math.sign(rail); sparks.push({p: p.clone(), v: b.f.clone().multiplyScalar(c.v * (.45 + Math.random() * .4)).addScaledVector(b.r, d * (45 + Math.random() * 90 * wild)).addScaledVector(b.u, 35 + Math.random() * 80 * wild), r: .42 + Math.random() * .36, t: 0, life: .16 + Math.random() * .26, spin: 0}); }
+  sparks.push({p: p.clone().addScaledVector(b.u, .2), v: b.f.clone().multiplyScalar(c.v), r: 1.9 + .8 * wild + any(.6), /* low and small, so that it does not shine through a flat nose */ t: 0, life: .07 + .03 * wild, glow: true, spin: Math.random() * 6.283});
+  for (let i = 0; i < n; i++) { const d = Math.random() < .7 ? Math.sign(rail) : -Math.sign(rail); sparks.push({c, p: p.clone(), v: b.f.clone().multiplyScalar(c.v * (.45 + Math.random() * .4)).addScaledVector(b.r, d * (45 + Math.random() * 90 * wild)).addScaledVector(b.u, 35 + Math.random() * 80 * wild), r: .42 + Math.random() * .36, t: 0, life: .16 + Math.random() * .26, spin: 0}); }
   if (sparks.length > SPARKS) sparks.splice(0, sparks.length - SPARKS);
   c.flash = Math.max(c.flash, Math.min(1, .35 + .45 * wild));
+}
+// Sparks fly out from under the car: until they are past its outline they stay below the floor, otherwise they would go through the bonnet.
+function tuck() {
+  for (const c of cars) {
+    const own = sparks.filter(e => e.c === c); if (!own.length || c.off) continue; const b = seat(c.s, c.lane), a = -c.side * c.slip * .55, co = Math.cos(a), si = Math.sin(a), d = V(0, 0, 0);
+    for (const e of own) { d.subVectors(e.p, b.p); const x = d.dot(b.f), z = d.dot(b.r), y = d.dot(b.u) - 1.3 - Math.max(0, c.air); if (y > 0 && Math.abs(x * co - z * si + 16) < 32 && Math.abs(x * si + z * co) < 12.5) e.p.addScaledVector(b.u, -y); else if (y > 0) e.c = null; } // once out, it flies freely
+  }
 }
 // How weakly the braids press down: 0 = full weight of the car, 1 = weightless. In a loop or barrel roll, on the crest of a hump, on a wall ride and in the hammerhead.
 function loose(c) {
@@ -191,7 +198,7 @@ function arcs() {
     vertexShader: `uniform bool comic; attribute vec3 at, way; attribute vec4 look; varying vec2 q; varying vec4 l;
       void main() {
         vec4 a = viewMatrix * vec4(at, 1.); q = position.xy; l = look;
-        if (look.z > .5) { a.xy += q * look.x * (comic ? 1. : 1.1); gl_Position = projectionMatrix * a; vec4 n = projectionMatrix * vec4(a.xy, a.z + (comic ? 5. : 10.), 1.); gl_Position.z = n.z / n.w * gl_Position.w; }
+        if (look.z > .5) { a.xy += q * look.x * (comic ? 1. : 1.1); gl_Position = projectionMatrix * a; vec4 n = projectionMatrix * vec4(a.xy, a.z + .6, 1.); gl_Position.z = n.z / n.w * gl_Position.w; }
         else { vec4 b = viewMatrix * vec4(at - way, 1.); vec2 d = a.xy / a.z - b.xy / b.z; d = dot(d, d) > 1e-10 ? normalize(d) : vec2(0., 1.); a = mix(b, a, q.x * .5 + .5); a.xy += vec2(-d.y, d.x) * q.y * max(look.x, -a.z * .0011) * (comic ? 1. : 1.9); gl_Position = projectionMatrix * a; }
       }`,
     fragmentShader: `uniform bool comic; varying vec2 q; varying vec4 l;
@@ -241,6 +248,6 @@ function puff(c, n) { // impact and landing: dust spreads in a ring
 function drift(dt) {
   const q = Math.exp(-2.4 * dt); for (const p of parts) { p.t += dt; p.vx *= q; p.vy *= q; p.vz = 15 + (p.vz - 15) * q; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.spin * dt; }
   parts = parts.filter(p => p.t < p.life);
-  for (const e of sparks) { e.t += dt; if (!e.glow) e.v.y -= 520 * dt; e.p.addScaledVector(e.v, dt); } sparks = sparks.filter(e => e.t < e.life);
+  for (const e of sparks) { e.t += dt; if (!e.glow) e.v.y -= 520 * dt; e.p.addScaledVector(e.v, dt); } tuck(); sparks = sparks.filter(e => e.t < e.life);
   const f = Math.exp(-13 * dt); for (const c of cars) c.flash *= f;
 }

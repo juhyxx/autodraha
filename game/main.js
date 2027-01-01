@@ -23,8 +23,8 @@ function boot(d) {
   const ro = new ResizeObserver(resize); ro.observe($('stage'));
   const mo = new MutationObserver(light); mo.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', light);
-  // The lettering on the gate and the car numbers are redrawn once the font has loaded; until then no car pictures are drawn for the menu.
-  const fonts = () => { typed = true; for (const m of [skin.sign, skin.box, ...Object.values(stick)]) m?.map.redo(); for (const k in pics) delete pics[k]; for (const e of document.querySelectorAll('#pls img')) e.key = ''; garage(); };
+  // The lettering on the power unit and the car numbers are redrawn once the font has loaded; until then no car pictures are drawn for the menu.
+  const fonts = () => { typed = true; for (const m of [skin.box, ...Object.values(stick)]) m?.map.redo(); for (const k in pics) delete pics[k]; for (const e of document.querySelectorAll('#pls img')) e.key = ''; garage(); };
   const css = $('fonts'), load = () => document.fonts?.load('italic 800 40px "Barlow Condensed"', 'Aa').then(fonts, fonts); if (css.media === 'all') load(); else css.addEventListener('load', load); setTimeout(() => { if (!typed) { typed = true; garage(); } }, 2500);
   carIn = arrived; for (const id of FLEET) if (has(id)) unpack(id); more();
   requestAnimationFrame(frame);

@@ -208,7 +208,7 @@ function flush(to, shadow = true) {
   }
   pile = new Map();
 }
-// Start board: a 3D version of #lamps from the CSS, 4 px = 1 unit, the same colours as there. The front faces +z.
+// Start board: a 3D version of #lamps from the CSS, 4 px = 1 unit before m makes it smaller, the same colours as there. The front faces +z.
 function startBoard(m) {
   const flat = (g, w, h) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g; };
   const lathe = (pts, n = 48) => new THREE.LatheGeometry(pts.reverse().map(([x, y]) => new THREE.Vector2(x, y)), n).rotateX(Math.PI / 2);

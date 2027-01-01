@@ -8,7 +8,7 @@ function rects() {
   return ids.map(i => [(i % c) * w / c, Math.floor(i / c) * h / r, w / c, h / r - strip]);
 }
 function fit() { // finds the distance from which the whole track can be seen
-  const pts = []; for (let s = 0; s < T.L; s += 60) for (const o of [-1, 1]) pts.push(F(s, o * (HALF + 34))); if (T.hammer) { const g = T.hammer, f = g.rb + 20, y = BASE + g.rb + g.rise + g.rt + HALF + 10; for (const o of [-110, 110]) { const n = g.dir * g.rt + o; pts.push(V(g.ax + Math.cos(g.h) * f - Math.sin(g.h) * n - W / 2, y, g.ay + Math.sin(g.h) * f + Math.cos(g.h) * n - H / 2)); } } for (const o of [-1, 0, 1]) pts.push(F(4, o * (HALF + 18), 100)); // the start gate
+  const pts = []; for (let s = 0; s < T.L; s += 60) for (const o of [-1, 1]) pts.push(F(s, o * (HALF + 34))); if (T.hammer) { const g = T.hammer, f = g.rb + 20, y = BASE + g.rb + g.rise + g.rt + HALF + 10; for (const o of [-110, 110]) { const n = g.dir * g.rt + o; pts.push(V(g.ax + Math.cos(g.h) * f - Math.sin(g.h) * n - W / 2, y, g.ay + Math.sin(g.h) * f + Math.cos(g.h) * n - H / 2)); } } for (const o of [-1, 0, 1]) pts.push(F(4, o * (HALF + 18), 52)); // the start gate
   const pad = phase !== 'menu' && innerWidth > 620 ? 62 / view.h : 0; // the speedometer sticks out into the picture at the bottom
   const c = big, yaw = view.h > view.w * 1.1 ? Math.PI / 2 : 0, el = .98, t = V(0, 0, 0); let d = 1600; c.aspect = view.w / view.h; c.updateProjectionMatrix();
   const k = Math.tan(c.fov * Math.PI / 360), v = V(0, 0, 0);
@@ -24,6 +24,7 @@ function fit() { // finds the distance from which the whole track can be seen
 // After the finish the camera circles the car: it starts from the chase position right behind it and gathers speed slowly, high enough to look over the signs. t = time since the finish.
 function circle(s, o, t) {
   const c = F(s - 17, o, 6), h = T.at(s).h + Math.PI + .5 * (t - 1.5 * (1 - Math.exp(-t / 1.5))), q = smooth(Math.min(1, t / 3)), r = 95 - 12 * q, at = V(c.x + Math.cos(h) * r, c.y + 40 + 6 * q, c.z + Math.sin(h) * r);
+  const g = at.clone().applyMatrix4(T.gate), low = smooth(1 - (Math.abs(g.x) - 15) / 90) * smooth(1 - (Math.abs(g.z) - HALF - 20) / 40); at.y += (Math.min(at.y, 25) - at.y) * low; // under the start gate
   at.y = Math.max(at.y, under(at.x + W / 2, at.z + H / 2, at.y) + 14); return [at, c]; // never inside the track or the ground
 }
 // Where the car should be in the picture behind the results: the middle of the larger free part beside or above the window, from -1 to 1.

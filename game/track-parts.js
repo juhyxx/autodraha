@@ -271,13 +271,13 @@ function build() {
   // Starting grid: white boxes behind the line.
   skin.paint ??= std(0xf4f7fa, .3, {roughness: .7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2});
   sweep(lanes.flatMap(o => [[[o - 13.2, .08], [o - 11.8, .08]], [[o + 11.8, .08], [o + 13.2, .08]]]), [[-68, -8]], skin.paint); sweep(lanes.flatMap(o => [[[o - 13.2, .08], [o - 6, .08]], [[o + 6, .08], [o + 13.2, .08]]]), [[-68, -66], [-10, -8]], skin.paint);
-  const b0 = basis(4, 0), gate = b0.m, w = HALF + 14, by = 86;
+  // The chase camera travels 46 above the track, near the gate it goes down to 25 (duck in render.js); the bottom edge of the gate must stay above that.
+  const b0 = basis(4, 0), gate = b0.m, w = HALF + 14, by = 42.5; T.gate = gate.clone().invert();
   for (const z of [-w, w]) { const q = V(0, 0, z).applyMatrix4(gate); post(q.x, q.z, 6, by); put3(G.cyl, M(0xf4f7fa), 0, by / 2 - 4, z, 3.6, by + 8, 3.6, null, gate); put3(G.cyl, M(0x0c1f36), 0, -3, z, 10, 4, 10, null, gate); }
-  put3(G.box, M(0x0c1f36), 0, by, 0, 8, 26, w * 2 + 8, null, gate);
-  skin.sign ??= mat(0xffffff, {map: tex(1024, 160, (c, w, h) => { for (let x = 0; x < 32; x++) for (let y = 0; y < 5; y++) { c.fillStyle = (x + y) % 2 ? '#fff' : '#0c0f14'; c.fillRect(x * 32, y * 32, 32, 32); } c.fillStyle = '#d9102b'; c.fillRect(232, 0, 560, h); c.fillStyle = '#fff'; c.font = 'italic 800 130px "Barlow Condensed","Arial Narrow",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SLOT RACING', 512, 86, 530); })});
-  for (const e of [-1, 1]) put3(G.plane, skin.sign, e * 4.3, by, 0, w * 2 + 4, 22, 1, turn(0, e * Math.PI / 2, 0), gate);
-  // The bottom edge of the board must stay above the camera, which travels 46 above the track.
-  lampM = startBoard(new THREE.Matrix4().compose(V(-6, by - 22.5, 0), turn(0, -Math.PI / 2, 0), V(1, 1, 1)).premultiply(gate));
+  put3(G.box, M(0x0c1f36), 0, by, 0, 8, 15, w * 2 + 8, null, gate);
+  skin.sign ??= mat(0xffffff, {map: tex(1152, 128, c => { for (let x = 0; x < 36; x++) for (let y = 0; y < 4; y++) { c.fillStyle = (x + y) % 2 ? '#fff' : '#0c0f14'; c.fillRect(x * 32, y * 32, 32, 32); } })});
+  for (const e of [-1, 1]) put3(G.plane, skin.sign, e * 4.3, by, 0, w * 2 + 4, 13, 1, turn(0, e * Math.PI / 2, 0), gate);
+  lampM = startBoard(new THREE.Matrix4().compose(V(-5.6, by, 0), turn(0, -Math.PI / 2, 0), V(.55, .55, .55)).premultiply(gate)); // the lights sit in the middle of the crossbar
   power(); toys(); sew(); flush(world); still = null;
   for (const e of big.lawn) { const half = (T.box.x1 - T.box.x0) / 2 + 30; e.scale.x = Math.max(1, half / 915); e.position.x = half > 915 ? (T.box.x0 + T.box.x1 - W) / 2 : 0; if (e === big.lawn[0]) big.net.mat.value.set(e.position.x, 915 * e.scale.x, 670); } // the lawn reaches under the whole track
   // Cars

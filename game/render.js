@@ -47,11 +47,25 @@ let flick = 0; // time for redrawing the speed lines
 const WORDS = ['CRASH!', 'BAM!', 'POW!', 'WHAM!', 'BOOM!'];
 let orbit = 0, turnLamp = 0;
 // Position for the picture: the physics runs in fixed steps, the rest of the time up to the frame is extrapolated.
-const duck = s => { const g = T.tunnel; return g ? smooth(1 - (offTo(s, g.d + g.len / 2) - g.len / 2 - 15) / 150) : 0; }; // the chase camera goes down so that it fits into the tunnel
+const duck = s => { const g = T.tunnel; return Math.max(smooth(1 - (offTo(s, 4) - 15) / 150), g ? smooth(1 - (offTo(s, g.d + g.len / 2) - g.len / 2 - 15) / 150) : 0); }; // the chase camera goes down so that it fits under the start gate and into the tunnel
 const shown = c => c.off ? c.s : c.s + c.v * acc;
 function seat(s, o) { // the car rests on the track with the guide pin at the front and the rear axle
   const p = F(s, o), f = p.clone().sub(F(s - 34, o)).normalize(), r = F0(s - 17, o + 1).sub(F0(s - 17, o - 1)).normalize(), u = r.clone().cross(f).normalize();
   r.crossVectors(f, u); return {p, f, r, u, m: new THREE.Matrix4().makeBasis(f, u, r).setPosition(p)};
+}
+// A twisted piece of track is not a plane: each wheel follows the surface under it by itself, as on a suspension, and the body settles in between. Returns how much the car is raised.
+const TRAVEL = 1.5; // how far a wheel can move up or down against the body
+function perch(m, s, o, {p, f, r, u, m: at}) {
+  const k = F(s - 34, o).distanceTo(p) / 34 || 1, turned = at.clone().multiply(new THREE.Matrix4().makeRotationFromEuler(m.b.rotation)), list = m.wheels.filter(q => isFinite(q.r)).map(q => {
+    const foot = V(q.w.position.x, 0, q.w.position.z), way = foot.clone().applyEuler(m.b.rotation), low = foot.applyMatrix4(turned); let a = s + way.x / k, b = o + way.z, top;
+    for (let i = 0; i < 2; i++) { top = F(a, clamp(b, -HALF, HALF)).sub(low); a -= top.dot(f) / k; b -= top.dot(r); } return [q, top.dot(u)];
+  });
+  const h = list.map(q => q[1]), hi = Math.max(...h), lo = Math.min(...h), lift = Math.max(0, (hi + lo) / 2, hi - TRAVEL); for (const [q, y] of list) q.w.position.y = q.r + clamp(y - lift, -TRAVEL, TRAVEL); return lift;
+}
+// The cockpit camera of cars with open wheels: in a corner it turns its head only so far that both front wheels stay in the picture. half = half of the width of the picture as an angle.
+function glance(at, to, {f, r, u}, id, half) {
+  const [, x0, , z0] = CARS[id].wheels[0], far = x0 - EYE[id][0]; if (far < 10) return; // covered wheels cannot be seen from the seat anyway
+  const d = to.clone().sub(at), x = d.dot(f), y = d.dot(r), l = Math.hypot(x, y), top = clamp(half - Math.atan((Math.abs(z0) - 1) / (far + 2)), .01, .2), a = top * Math.tanh(Math.atan2(y, x) / top); to.copy(at).addScaledVector(f, l * Math.cos(a)).addScaledVector(r, l * Math.sin(a)).addScaledVector(u, d.dot(u));
 }
 // A jumping car: it rises above the track and its nose follows the flight. If the nose is higher than the track, the rear wheels rest on it.
 function hop(c, m) {
@@ -65,7 +79,8 @@ function draw(dt) {
       const q = new THREE.Quaternion().fromArray(c.q || [0, 0, 0, 1]), w = V(...c.w), t = w.length() * left; if (t > 1e-6) q.premultiply(new THREE.Quaternion().setFromAxisAngle(w.normalize(), t));
       m.g.matrix.makeRotationFromQuaternion(q).setPosition(c.fx + c.fvx * left - W / 2, c.fz + c.fvz * left, c.fy + c.fvy * left - H / 2).multiply(new THREE.Matrix4().makeTranslation(17, -CG, 0)); m.b.rotation.set(0, 0, 0);
       const b = basis(c.s, c.lane); ring.matrix.copy(b.m).setPosition(b.p.addScaledVector(b.u, 2.4)); ring.geometry.setDrawRange(0, Math.floor(48 * (1 - c.off / 1.7)) * 6);
-    } else { hop(c, m.g.matrix.copy(seat(cs, c.lane).m)); m.b.rotation.set(c.side * c.slip * -.1, -c.side * c.slip * .55, 0); }
+      for (const q of m.wheels) if (isFinite(q.r)) q.w.position.y = q.r;
+    } else { const b = seat(cs, c.lane); m.b.rotation.set(c.side * c.slip * -.1, -c.side * c.slip * .55, 0); c.lift = perch(m, cs, c.lane, b); hop(c, m.g.matrix.copy(b.m).multiply(new THREE.Matrix4().makeTranslation(0, c.lift, 0))); }
     // The wheels turn with the distance driven and the front ones steer.
     const bend = c.off ? 0 : clamp(-(T.at(cs).hm?.arc ? T.hammer.dir / T.hammer.rt : T.at(cs).k) * 17 - c.side * c.slip * -.4, -.55, .55);
     for (const q of m.wheels) q.w.rotation.set(0, q.front ? bend : 0, -(cs / q.r) % 6.2832);
@@ -95,8 +110,8 @@ function draw(dt) {
     const c = cars[i], k = cams[i], tour = c && c.done && !c.off && !calm.matches, near = save.view === 2 && !tour; if (!c) return; const cs = shown(c), ride = near && c.off && carM[i] && !calm.matches; let bare = false;
     if (k.ride && !ride) k.fresh = true; k.ride = ride; // the return to the slot is a cut
     if (tour && !c.tour && save.view === 2) k.fresh = true; if (tour) c.tour = (c.tour || 0) + dt; // so is leaving the cockpit
-    const b = near ? seat(cs, c.lane) : basis(cs, c.lane), at = near ? b.p.clone().addScaledVector(b.f, EYE[save.cars[i]][0]).addScaledVector(b.u, EYE[save.cars[i]][1]) : F(cs - 112, c.lane, 46 - 21 * duck(cs - 112)), to = near ? F(cs + 95, c.lane, 12) : F(cs + 62, c.lane, 6);
-    if (c.air) { at.y += c.air * (near ? 1 : .5); to.y += c.air * (near ? 1 : .7); } // the camera follows the car when it jumps
+    const b = near ? seat(cs, c.lane) : basis(cs, c.lane), at = near ? b.p.clone().addScaledVector(b.f, EYE[save.cars[i]][0]).addScaledVector(b.u, EYE[save.cars[i]][1] + (c.lift || 0)) : F(cs - 112, c.lane, 46 - 21 * duck(cs - 112)), to = near ? F(cs + 95, c.lane, 12) : F(cs + 62, c.lane, 6);
+    if (near) glance(at, to, b, save.cars[i], Math.atan(Math.tan(k.fov * Math.PI / 360) * k.aspect)); if (c.air) { at.y += c.air * (near ? 1 : .5); to.y += c.air * (near ? 1 : .7); } // the camera follows the car when it jumps
     // The camera watches a loop from below at the entry and moves smoothly to the exit.
     const [z, g] = T.loops.map(q => [((cs - q.d) % T.L + T.L) % T.L, q]).sort((a, b) => a[0] - b[0])[0] || [1e9], inLoop = g && z < g.len;
     if (!near && g && z < g.len + 112) {
@@ -112,7 +127,7 @@ function draw(dt) {
     } else {
     const q = k.fresh ? 1 : 1 - Math.exp(-dt * (c.off ? 6 : near ? 40 : 14)); k.fresh = false;
     if (near && !c.off) k.position.copy(at); else k.position.lerp(at, q); k.to.lerp(to, q); // in the cockpit the camera is fixed, otherwise at speed it would lag into the roof
-    k.up.set(0, 1, 0).lerp(b.u, tour ? 0 : near ? .8 : inLoop ? 0 : T.at(cs).br ? 1 : T.at(cs).hm ? .75 : .45).normalize(); k.lookAt(k.to);
+    k.up.set(0, 1, 0).lerp(b.u, tour ? 0 : near ? 1 : inLoop ? 0 : T.at(cs).br ? 1 : T.at(cs).hm ? .75 : .45).normalize(); k.lookAt(k.to);
     }
     const s = w / h; k.aspect = s; k.fov = s > 1 ? 60 : clamp(2 * Math.atan(Math.tan(.5) / s) * 180 / Math.PI, 60, 88);
     if (lone >= 0) { const t = Math.tan(k.fov * Math.PI / 360); k.rotateY(Math.atan(beside[0] * t * s)); k.rotateX(-Math.atan(beside[1] * t)); } // the car is beside the results window, not under it

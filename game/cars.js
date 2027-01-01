@@ -148,10 +148,10 @@ function body(id, col) { // group: the body and four wheels
   const w = new THREE.Mesh(guide(), SURF.one); w.receiveShadow = true; g.add(w); wheels.push({w, r: Infinity, front: true}); // it turns with the slot but does not spin
   return {g, wheels, stop, fine: g.children.filter(e => e.material !== stop.lens && e.material !== stop.glow)}; // fine = everything that the simple shape can replace
 }
-function headlight() { const e = new THREE.SpotLight(0xfff0c0, 11, 380, .46, .7, 0); e.position.set(8, 14, 0); e.castShadow = true; e.shadow.autoUpdate = false; e.shadow.mapSize.set(512, 512); e.shadow.camera.near = 10; e.shadow.radius = 0; e.shadow.bias = -.003; e.shadow.normalBias = 1; /* light does not pass through the track */ e.target.position.set(150, -6, 0); return e; }
+function headlight(beam = [8, 14]) { const e = new THREE.SpotLight(0xfff0c0, 11, 380, .46, .7, 0); e.position.set(...beam, 0); e.castShadow = true; e.shadow.autoUpdate = false; e.shadow.mapSize.set(512, 512); e.shadow.camera.near = 10; e.shadow.radius = 0; e.shadow.bias = -.003; e.shadow.normalBias = 1; /* light does not pass through the track */ e.target.position.set(150, -6, 0); return e; }
 function model(i) {
   const g = new THREE.Group(), b = new THREE.Group(), id = save.cars[i], car = body(id, paintOf(i)); b.add(car.g);
-  const lamp = headlight(); b.add(lamp, lamp.target);
+  const lamp = headlight(CARS[id].beam); b.add(lamp, lamp.target);
   const mark = new THREE.Mesh(new THREE.ConeGeometry(7, 13, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({color: COL[i]})); mark.position.set(-17, TALL.includes(id) ? 42 : 34, 0); b.add(mark);
   // The simplified car: it casts the shadow and stands in for the real one in the distant views of the other players.
   const plain = paintOf(i) === CARS[id].colors.paint[0], shade = new THREE.Mesh(toyShape(id), SURF.one), far = plain && new THREE.Mesh(toyShape(id), tub(id)[0]); shade.castShadow = true; shade.visible = false; b.add(shade); if (far) { far.receiveShadow = true; far.visible = false; b.add(far); }
