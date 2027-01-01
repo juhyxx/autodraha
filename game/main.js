@@ -9,8 +9,8 @@ function frame(t) {
   dt = Math.min(.1, dt + held120); held120 = 0; last = t; const real = dt;
   // The browser reports time a little imprecisely; it is rounded to whole display frames so that the picture does not shake.
   const k = Math.round(dt / beat); if (k && Math.abs(dt - k * beat) < beat * .3) dt = k * beat;
-  if (!paused && phase !== 'done' && ready() && !(phase === 'menu' && calm.matches)) {
-    acc += dt; while (acc >= STEP) { acc -= STEP; tick(STEP); if (phase === 'done') break; }
+  if (!paused && ready() && !(phase === 'menu' && calm.matches)) {
+    acc += dt; while (acc >= STEP) { acc -= STEP; tick(STEP); } // behind the results the cars coast to a stop
   }
   if (!paused) drift(dt);
   work(); hum(); panels(); showcase(dt); draw(paused ? 0 : dt);

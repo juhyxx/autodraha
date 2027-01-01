@@ -1,9 +1,10 @@
 /* ---------- Cameras ---------- */
-const shared = () => save.view === 0 || phase === 'done'; // the demo in the menu uses the chosen view too
+const shared = () => save.view === 0 && !star(); // the demo in the menu uses the chosen view too
+const star = () => phase === 'done' && winner && !calm.matches; // behind the results the camera circles the winner over the whole picture
 const BAR = 64; let strip = 0; // height of the player strip; strip = the strips lie right under the single views (3 and 4 players)
 const across = () => { const {w, h} = view, n = ids.length; return n === 4 ? 2 : w > h * (n === 3 ? 1.3 : 1) ? n : 1; };
 function rects() {
-  const {w, h} = view, c = across(), r = Math.ceil(ids.length / c);
+  const {w, h} = view, c = across(), r = Math.ceil(ids.length / c); if (star()) return ids.map(() => [0, 0, w, h]);
   return ids.map(i => [(i % c) * w / c, Math.floor(i / c) * h / r, w / c, h / r - strip]);
 }
 function fit() { // finds the distance from which the whole track can be seen
@@ -20,14 +21,25 @@ function fit() { // finds the distance from which the whole track can be seen
   }
   over = {yaw, el, d, t};
 }
+// After the finish the camera circles the car: it starts from the chase position right behind it and gathers speed slowly, high enough to look over the signs. t = time since the finish.
+function circle(s, o, t) {
+  const c = F(s - 17, o, 6), h = T.at(s).h + Math.PI + .5 * (t - 1.5 * (1 - Math.exp(-t / 1.5))), q = smooth(Math.min(1, t / 3)), r = 95 - 12 * q, at = V(c.x + Math.cos(h) * r, c.y + 40 + 6 * q, c.z + Math.sin(h) * r);
+  at.y = Math.max(at.y, under(at.x + W / 2, at.z + H / 2, at.y) + 14); return [at, c]; // never inside the track or the ground
+}
+// Where the car should be in the picture behind the results: the middle of the larger free part beside or above the window, from -1 to 1.
+let beside = [0, 0];
+function aside() {
+  const a = $('stage').getBoundingClientRect(), b = $('dlg').getBoundingClientRect(), left = b.left - a.left, top = b.top - a.top; beside = [0, 0]; if (!$('dlg').open) return;
+  if (left > a.width * .3) beside = [left / a.width - 1, 0]; else if (top > a.height * .2) beside = [0, 1 - top / a.height];
+}
 function aim(yaw, el, d, t) { big.position.set(t.x + Math.sin(yaw) * Math.cos(el) * d, t.y + Math.sin(el) * d, t.z + Math.cos(yaw) * Math.cos(el) * d); big.lookAt(t); big.updateMatrixWorld(); }
 function resize() {
-  if (!R) return; const st = $('stage'), own = ids.length > 2 && phase !== 'menu' && !shared(); document.body.classList.toggle('corners', own); strip = own ? BAR : 0;
+  if (!R) return; const st = $('stage'), own = ids.length > 2 && phase !== 'menu' && phase !== 'done' && !shared(); document.body.classList.toggle('corners', own); strip = own ? BAR : 0;
   view = {w: Math.max(1, st.clientWidth), h: Math.max(1, st.clientHeight)}; $('pls').style.setProperty('--cols', across());
-  ratio = sharp(); R.setPixelRatio(ratio); R.setSize(view.w, view.h, false); fit(); panes();
+  ratio = sharp(); R.setPixelRatio(ratio); R.setSize(view.w, view.h, false); fit(); panes(); aside();
 }
 function panes() {
-  const on = R && !shared(); $('mini').hidden = !on;
+  const on = R && !shared() && phase !== 'done'; $('mini').hidden = !on;
   $('panes').innerHTML = on ? rects().map(([x, y, w, h], i) => `<div style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--c:${BG[i]};--t:${INK[i]}"><b>${esc(nm(i))}</b></div>`).join('') : '';
   cams.forEach(c => c.fresh = true);
 }

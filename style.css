@@ -114,7 +114,10 @@ fieldset label:has(:focus-visible){outline:3px solid var(--red);outline-offset:2
 .gas.on g{transform:translateY(17px)}
 
 dialog{border:0;border-radius:16px;padding:0;width:min(620px,calc(100vw - 24px));background:var(--card);color:var(--ink);overflow:hidden auto}
-dialog::backdrop{background:#0c1f3699}
+dialog::backdrop{background:#0c1f3640}
+/* The winner's car is seen beside the results, on a tall screen above them. */
+@media(min-width:1000px){dialog{margin-right:max(24px,4vw)}}
+@media(max-width:999px) and (orientation:portrait){dialog{margin-bottom:12px}}
 #win{padding:22px 26px 20px}
 #win h2{font-size:46px;overflow-wrap:anywhere}#win p{margin:4px 0 0}
 #res{display:grid;gap:14px;padding:20px 26px 24px}

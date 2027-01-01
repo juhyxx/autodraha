@@ -42,7 +42,7 @@ function results() {
   $('wName').textContent = tie ? 'It’s a tie!' : nm(w) + ' wins';
   $('wSub').textContent = `${TRACKS[save.track].name}: ${rec ? 'new lap record' : 'lap record'} ${sec(rec ? b : old)}`;
   $('rows').innerHTML = order().map(c => `<tr><td>${place(c)} <i style="background:${COL[c.i]}"></i>${esc(nm(c.i))}</td><td>${fmt(c.done, 2)}</td><td>${sec(c.best)}</td><td>${c.crashes}</td><td>${save.wins[c.i]}</td></tr>`).join('');
-  panels(); $('dlg').showModal();
+  panels(); $('dlg').showModal(); aside();
 }
 
 const nth = n => n + ['st', 'nd', 'rd', 'th'][n - 1];

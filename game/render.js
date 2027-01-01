@@ -91,9 +91,10 @@ function draw(dt) {
   }
   R.setScissorTest(true);
   // Cars that have flown off come last: shadows are drawn with the first view, which must contain all cars.
-  rects().map((q, i) => [q, i]).sort((a, b) => !!cars[a[1]]?.off - !!cars[b[1]]?.off).forEach(([[x, y, w, h], i]) => {
-    const c = cars[i], k = cams[i], near = save.view === 2; if (!c) return; const cs = shown(c), ride = near && c.off && carM[i] && !calm.matches; let bare = false;
+  const lone = star() ? winner[0] : -1; rects().map((q, i) => [q, i]).filter(q => lone < 0 || q[1] === lone).sort((a, b) => !!cars[a[1]]?.off - !!cars[b[1]]?.off).forEach(([[x, y, w, h], i]) => {
+    const c = cars[i], k = cams[i], tour = c && c.done && !c.off && !calm.matches, near = save.view === 2 && !tour; if (!c) return; const cs = shown(c), ride = near && c.off && carM[i] && !calm.matches; let bare = false;
     if (k.ride && !ride) k.fresh = true; k.ride = ride; // the return to the slot is a cut
+    if (tour && !c.tour && save.view === 2) k.fresh = true; if (tour) c.tour = (c.tour || 0) + dt; // so is leaving the cockpit
     const b = near ? seat(cs, c.lane) : basis(cs, c.lane), at = near ? b.p.clone().addScaledVector(b.f, EYE[save.cars[i]][0]).addScaledVector(b.u, EYE[save.cars[i]][1]) : F(cs - 112, c.lane, 46 - 21 * duck(cs - 112)), to = near ? F(cs + 95, c.lane, 12) : F(cs + 62, c.lane, 6);
     if (c.air) { at.y += c.air * (near ? 1 : .5); to.y += c.air * (near ? 1 : .7); } // the camera follows the car when it jumps
     // The camera watches a loop from below at the entry and moves smoothly to the exit.
@@ -102,6 +103,7 @@ function draw(dt) {
       const q = Math.min(1, z / g.len), b0 = Math.sin(Math.PI * q), f = z > g.len ? z - g.len - 112 + 2 * g.mid : -112 - 70 * b0 + 2 * g.mid * q ** 4, o = g.shift * smooth(q) + c.lane, co = Math.cos(g.h), si = Math.sin(g.h);
       at.set(g.ax - W / 2 + co * f - si * o, BASE + 46 + 22 * b0, g.ay - H / 2 + si * f + co * o); if (inLoop) to.copy(F(cs + 14, c.lane, 8));
     }
+    if (tour) { const [p, q] = circle(cs, c.lane, c.tour); at.copy(p); to.copy(q); }
     if (c.off) { const f = V(c.fx + c.fvx * acc - W / 2, c.fz + c.fvz * acc, c.fy + c.fvy * acc - H / 2); to.lerp(f, .75); if (near) at.copy(F(cs - 80, c.lane, 46)); }
     if (ride) { // the camera flies and tumbles with the car
       const m = carM[i].g.matrix, [f, u, r] = [0, 1, 2].map(n => V(0, 0, 0).setFromMatrixColumn(m, n)); at.set(...EYE[save.cars[i]], 0).applyMatrix4(m); to.copy(at).addScaledVector(f, 95);
@@ -110,9 +112,10 @@ function draw(dt) {
     } else {
     const q = k.fresh ? 1 : 1 - Math.exp(-dt * (c.off ? 6 : near ? 40 : 14)); k.fresh = false;
     if (near && !c.off) k.position.copy(at); else k.position.lerp(at, q); k.to.lerp(to, q); // in the cockpit the camera is fixed, otherwise at speed it would lag into the roof
-    k.up.set(0, 1, 0).lerp(b.u, near ? .8 : inLoop ? 0 : T.at(cs).br ? 1 : T.at(cs).hm ? .75 : .45).normalize(); k.lookAt(k.to);
+    k.up.set(0, 1, 0).lerp(b.u, tour ? 0 : near ? .8 : inLoop ? 0 : T.at(cs).br ? 1 : T.at(cs).hm ? .75 : .45).normalize(); k.lookAt(k.to);
     }
     const s = w / h; k.aspect = s; k.fov = s > 1 ? 60 : clamp(2 * Math.atan(Math.tan(.5) / s) * 180 / Math.PI, 60, 88);
+    if (lone >= 0) { const t = Math.tan(k.fov * Math.PI / 360); k.rotateY(Math.atan(beside[0] * t * s)); k.rotateX(-Math.atan(beside[1] * t)); } // the car is beside the results window, not under it
     // At full throttle and full speed the picture widens and lines run in from the edges.
     const full = c.off || c.done || calm.matches || phase === 'count' ? 0 : smooth((c.v / c.kv - 390) / 110) * smooth((c.u - .8) / .2); c.rush += (full - c.rush) * (1 - Math.exp(-dt * (full > c.rush ? 4 : 8))); k.fov += 9 * c.rush; k.updateProjectionMatrix();
     k.updateMatrixWorld(); carM.forEach((m, j) => simplify(m, j !== i && k.position.distanceTo(V(m ? m.g.matrix.elements[12] : 0, m ? m.g.matrix.elements[13] : 0, m ? m.g.matrix.elements[14] : 0)) > (ids.length > 2 ? 60 : 230)));
