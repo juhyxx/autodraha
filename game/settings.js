@@ -10,7 +10,7 @@ const TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches, PHONE = T
 document.body.classList.toggle('touch', TOUCH); document.body.classList.toggle('phone', PHONE);
 
 /* ---------- Saved settings ---------- */
-const save = {num: 2, view: 1, track: 0, laps: 5, mag: 1, names: [...NAMES], wins: [0, 0, 0, 0], cars: [...FIRST], own: [false, false, false, false], rec: {}, sound: true, comic: true, look: 2, sky: ''}; // sky: 'light' = day, 'dark' = night, empty = follow the system
+const save = {num: 2, view: 1, track: 0, laps: 5, mag: 1, names: [...NAMES], wins: [0, 0, 0, 0], cars: [...FIRST], own: [false, false, false, false], rec: {}, sound: true, comic: true, look: 2, sky: '', ease: {}}; // sky: 'light' = day, 'dark' = night, empty = follow the system
 try {
   const d = JSON.parse(localStorage.getItem('autodraha') || '{}');
   for (const k in save) if (d[k] !== undefined && typeof d[k] === typeof save[k]) save[k] = d[k];

@@ -2,33 +2,12 @@
    The scene is drawn off screen and transferred to the picture as a drawing: flat colours, a dotted screen in the shadows
    and ink on the edges. Edges are found in the inverse depth 1/z: it changes linearly on a flat surface, so a line
    appears only where a surface bends or ends. */
-let ink, haste, hurry = []; // hurry = views to be blurred in this frame
-// Instead of speed lines the normal look has blurred edges: the finished picture is copied once
-// and the fast views are drawn again from the copy, blurred towards the vanishing point.
-function blur() {
-  const all = R.getDrawingBufferSize(new THREE.Vector2()), k = R.getPixelRatio();
-  if (!haste) {
-    const m = new THREE.ShaderMaterial({depthTest: false, depthWrite: false, uniforms: {pic: {value: null}, rush: {value: 0}, box: {value: new THREE.Vector4()}},
-      vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-      fragmentShader: `uniform sampler2D pic; uniform float rush; uniform vec4 box; varying vec2 at;
-        void main() {
-          vec2 p = at - vec2(.5, .56); float far = length(p * vec2(2., p.y < 0. ? 1.1 : 1.7)), k = rush * .2 * smoothstep(.34, 1.05, far); // the player's own car is at the bottom centre and should stay sharp
-          vec3 c = texture2D(pic, box.xy + at * box.zw).rgb;
-          if (k > .002) { float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))); vec3 q = vec3(0.); for (int i = 0; i < 12; i++) { vec3 e = texture2D(pic, box.xy + (at - p * k * (float(i) + j) / 12.) * box.zw).rgb; q += e * e; } c = sqrt(q / 12.); }
-          gl_FragColor = vec4(c, 1.);
-        }`});
-    const e = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), page = new THREE.Scene(); e.frustumCulled = false; page.add(e); haste = {m, page, eye: new THREE.Camera()};
-  }
-  const u = haste.m.uniforms; if (u.pic.value?.image.width !== all.x || u.pic.value.image.height !== all.y) { u.pic.value?.dispose(); const t = u.pic.value = new THREE.FramebufferTexture(all.x, all.y); t.minFilter = t.magFilter = THREE.LinearFilter; }
-  R.copyFramebufferToTexture(new THREE.Vector2(), u.pic.value); R.autoClear = false;
-  for (const [v, rush] of hurry) { u.rush.value = rush; u.box.value.set(v.x / all.x, v.y / all.y, v.z / all.x, v.w / all.y); R.setViewport(v.x / k, v.y / k, v.z / k, v.w / k); R.setScissor(v.x / k, v.y / k, v.z / k, v.w / k); R.render(haste.page, haste.eye); }
-  R.autoClear = true; hurry = [];
-}
+let ink;
 function paint(s, cam, w, h, u, pen = u, rush = 0) { // w, h = size of the view, u = scale of the dot screen, pen = line thickness in pixels
-  if (!save.comic) { if (s === scene) film(s, cam, w, h); else R.render(s, cam); if (rush > .02) hurry.push([R.getCurrentViewport(new THREE.Vector4()), rush]); return; }
+  if (!save.comic) { if (s === scene) film(s, cam, w, h, rush); else proof(s, cam, w, h); return; }
   const k = R.getPixelRatio(), W1 = Math.max(1, Math.round(w * k)), H1 = Math.max(1, Math.round(h * k));
   if (!ink) {
-    const to = new THREE.WebGLRenderTarget(W1, H1, {samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W1, H1, THREE.UnsignedIntType)});
+    const to = new THREE.WebGLRenderTarget(W1, H1, {samples: smoothness(), type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W1, H1, THREE.UnsignedIntType)});
     const m = new THREE.ShaderMaterial({depthTest: false, depthWrite: false, uniforms: {pic: {value: to.texture}, deep: {value: to.depthTexture}, px: {value: new THREE.Vector2()}, lens: {value: new THREE.Vector2()}, rush: {value: new THREE.Vector3()}, u: {value: 1}, pen: {value: 1}, lift: {value: 1}},
       vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }',
       fragmentShader: `uniform sampler2D pic, deep; uniform vec2 px, lens; uniform vec3 rush; uniform float u, pen, lift; varying vec2 at;
@@ -39,10 +18,10 @@ function paint(s, cam, w, h, u, pen = u, rush = 0) { // w, h = size of the view,
         float bend(vec2 o, float i) { return abs(iz(o) + iz(-o) - 2. * i) / i; }
         void main() {
           vec3 c = pow(clamp(texture2D(pic, at).rgb, 0., 1.), vec3(lift / 2.2)); float v = max(max(c.r, c.g), max(c.b, .001)), f = v * 5., q = (floor(f) + smoothstep(.38, .62, fract(f))) / 5.;
-          c *= mix(v, q, .85) / v; float l = dot(c, vec3(.3, .59, .11)); c = clamp(mix(vec3(l), c, 1.35), 0., 1.);
+          float i = iz(vec2(0.)); c *= mix(v, q, 1. / i > 9000. ? 0. : .85) / v; float l = dot(c, vec3(.3, .59, .11)); c = clamp(mix(vec3(l), c, 1.35), 0., 1.);
           vec2 g = mat2(.7071, .7071, -.7071, .7071) * gl_FragCoord.xy / (u * 4.6); float dark = 1. - smoothstep(.1, .52, l), r = length(fract(g) - .5), e = .16 / u;
           c *= 1. - .34 * step(.02, dark) * (1. - smoothstep(-e, e, r - .43 * sqrt(dark)));
-          float i = iz(vec2(0.)), w = max(1., floor(pen * .8 + .5)), k = max(1., floor(w * .75 + .5)), d = max(max(bend(vec2(w, 0.), i), bend(vec2(0., w), i)), max(bend(vec2(k, k), i), bend(vec2(k, -k), i))); // whole pixels, otherwise a slanted plane would look like an edge
+          float w = max(1., floor(pen * .8 + .5)), k = max(1., floor(w * .75 + .5)), d = max(max(bend(vec2(w, 0.), i), bend(vec2(0., w), i)), max(bend(vec2(k, k), i), bend(vec2(k, -k), i))); // whole pixels, otherwise a slanted plane would look like an edge
           c = mix(c, vec3(.043, .039, .07), smoothstep(.005, .016, d) * min(1., .55 + pen * .3) * (1. - .65 * smoothstep(1400., 4200., 1. / i)) * (1. - smoothstep(5000., 9000., 1. / i)));
           if (rush.x > .02) { vec2 p = (at - vec2(.5, .56)) * 2.2; c = mix(c, mix(vec3(.043, .039, .07), vec3(.8, .88, 1.), rush.z), min(1., max(dash(p, 61., 0.), dash(p, 37., 200.))) * mix(.85, .5, rush.z)); }
           gl_FragColor = vec4(c, 1.);
@@ -52,6 +31,7 @@ function paint(s, cam, w, h, u, pen = u, rush = 0) { // w, h = size of the view,
   // The car pictures have their own canvas so that the large one does not have to change every frame.
   if (s === scene) ink.to = ink.big; else ink.to = ink.small ??= new THREE.WebGLRenderTarget(W1, H1, {samples: 4, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(W1, H1, THREE.UnsignedIntType)});
   ink.m.uniforms.pic.value = ink.to.texture; ink.m.uniforms.deep.value = ink.to.depthTexture;
+  if (s === scene && ink.to.samples !== smoothness()) { ink.to.samples = smoothness(); ink.to.dispose(); }
   if (ink.to.width !== W1 || ink.to.height !== H1) ink.to.setSize(W1, H1);
   const q = ink.m.uniforms; q.px.value.set(1 / W1, 1 / H1); q.lens.value.set(1 / cam.near, 1 / cam.far); q.u.value = u; q.pen.value = pen; q.rush.value.set(Math.max(0, rush * 1.25 - .25), Math.floor(flick * 14) % 97, night ? 1 : 0); q.lift.value = s === scene && night ? .8 : .95;
   R.setRenderTarget(ink.to); R.render(s, cam); R.setRenderTarget(null); R.render(ink.page, ink.eye);
@@ -94,6 +74,7 @@ function draw(dt) {
     m.g.matrixWorldNeedsUpdate = ring.matrixWorldNeedsUpdate = true;
     const p = c.off ? {x: c.fx, y: c.fy} : T.at(cs), e = $('m' + c.i); e.setAttribute('cx', p.x); e.setAttribute('cy', p.y);
   }
+  if (T.toys.some(o => o.moved) || T.signs.some(o => o.moved)) still = null; // their shadow has to be drawn again
   for (const [i, o] of T.toys.entries()) if (o.moved) { o.moved = false; T.blobs.setMatrixAt(i, new THREE.Matrix4().makeRotationY(-o.a).setPosition(o.x - W / 2, .15, o.y - H / 2).scale(V(56, 1, 29))); T.blobs.instanceMatrix.needsUpdate = true; o.g.matrix.makeRotationY(-o.a).setPosition(o.x - W / 2, o.h, o.y - H / 2).multiply(o.turn); o.g.matrixWorldNeedsUpdate = true; }
   for (const o of T.signs) if (o.moved) {
     o.moved = false; const x = o.x - W / 2, z = o.y - H / 2, t = new THREE.Matrix4().makeTranslation(x + o.px, FOOT * Math.sin(o.a), z + o.py).multiply(new THREE.Matrix4().makeRotationAxis(V(o.ny * o.way || 0, 0, -o.nx * o.way || 0).normalize(), o.a)).multiply(new THREE.Matrix4().makeTranslation(-x, 0, -z));
@@ -102,8 +83,9 @@ function draw(dt) {
   const {at, look: how} = smoke.geometry.attributes, mist = smoke.material; smoke.geometry.instanceCount = parts.length; mist.uniforms.comic.value = mist.depthWrite = !!save.comic;
   parts.forEach((p, i) => { const q = p.t / p.life; at.setXYZW(i, p.x - W / 2, p.z, p.y - H / 2, p.r0 + (p.r1 - p.r0) * (1 - (1 - q) ** 2.2)); how.setXYZ(i, p.rot, p.a * Math.min(1, .4 + q * 10) * (1 - q) ** 1.4, p.tile); }); at.needsUpdate = how.needsUpdate = true;
   R.shadowMap.needsUpdate = true; if (night && carM.length) { const m = carM[turnLamp = (turnLamp + 1) % carM.length]; if (m) m.lamp.shadow.needsUpdate = true; } // headlight shadows: only one car per frame, it saves performance
+  scene.updateMatrixWorld(); // once for all views
   if (shared()) {
-    grass(null); focus = [over.d * 1.25, over.d * 2.6, .006];
+    grass(null); tidy(big); for (const m of carM) simplify(m, false); focus = [over.d * 1.25, over.d * 2.6, .006];
     if (phase === 'menu' && !calm.matches) { orbit += dt; aim(over.yaw + Math.sin(orbit * .22) * .32, over.el - .1 + Math.cos(orbit * .17) * .1, over.d * 1.04, over.t); } else aim(over.yaw, over.el, over.d, over.t);
     R.setScissorTest(false); R.setViewport(0, 0, view.w, view.h); paint(scene, big, view.w, view.h, ratio, ratio * .35); for (const c of cars) pow(c, big, 0, 0, view.w, view.h); return;
   }
@@ -133,9 +115,10 @@ function draw(dt) {
     const s = w / h; k.aspect = s; k.fov = s > 1 ? 60 : clamp(2 * Math.atan(Math.tan(.5) / s) * 180 / Math.PI, 60, 88);
     // At full throttle and full speed the picture widens and lines run in from the edges.
     const full = c.off || c.done || calm.matches || phase === 'count' ? 0 : smooth((c.v / c.kv - 390) / 110) * smooth((c.u - .8) / .2); c.rush += (full - c.rush) * (1 - Math.exp(-dt * (full > c.rush ? 4 : 8))); k.fov += 9 * c.rush; k.updateProjectionMatrix();
-    grass(k); focus = near ? [420, 2400, .004] : [290, 1500, phase === 'menu' ? .009 : .006]; R.setViewport(x, view.h - y - h, w, h); R.setScissor(x, view.h - y - h, w, h); const own = carM[i]?.g, seen = own?.visible; if (bare) own.visible = false; paint(scene, k, w, h, ratio, ratio * clamp(h / 480, .4, 1), c.rush); if (bare) own.visible = seen; pow(c, k, x, y, w, h);
+    k.updateMatrixWorld(); carM.forEach((m, j) => simplify(m, j !== i && k.position.distanceTo(V(m ? m.g.matrix.elements[12] : 0, m ? m.g.matrix.elements[13] : 0, m ? m.g.matrix.elements[14] : 0)) > (ids.length > 2 ? 60 : 230)));
+    grass(k); tidy(k); focus = near ? [420, 2400, .004] : [290, 1500, ids.length > 2 ? 0 : phase === 'menu' ? .009 : .006]; // the small views of three and four players stay sharp
+    R.setViewport(x, view.h - y - h, w, h); R.setScissor(x, view.h - y - h, w, h); const own = carM[i]?.g, seen = own?.visible; if (bare) own.visible = false; paint(scene, k, w, h, ratio, ratio * clamp(h / 480, .4, 1), c.rush); if (bare) own.visible = seen; pow(c, k, x, y, w, h);
   });
-  if (hurry.length) blur();
 }
 // Smoke puffs are quads facing the camera with one of four tufts. In comic mode they have a sharp edge and write depth, so the ink outlines them.
 function haze() {
@@ -170,16 +153,17 @@ function init3d() {
   // A shadow with radius 0 (the car headlights) is read with one sample instead of seventeen.
   THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('if ( frustumTest ) {', 'if ( frustumTest ) {\n if ( shadowRadius == 0. ) return texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );');
   softShadows();
+  // Headlights are computed only where they shine.
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/(i < NUM_SPOT_LIGHTS;[^]*?)RE_Direct\(/, '$1if ( directLight.visible ) RE_Direct(');
   try {
-    R = new THREE.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
+    R = new THREE.WebGLRenderer({canvas: cv, antialias: false, stencil: false, powerPreference: 'high-performance'}); // edges are smoothed off screen, in film() and paint()
   } catch { say('3D graphics (WebGL) is turned off in this browser.'); $('start').disabled = true; return; }
-  ratio = Math.min(2, devicePixelRatio || 1, Math.max(1, Math.sqrt(2.6e6 / (innerWidth * innerHeight * .75)))); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
-  scene = new THREE.Scene(); scene.background = new THREE.Color(); shapes();
+  ratio = sharp(); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
+  scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.background = new THREE.Color(); shapes();
   big = new THREE.PerspectiveCamera(36, 1, 40, 16000); cams = ids.length && [0, 1, 2, 3].map(() => Object.assign(new THREE.PerspectiveCamera(60, 1, 3, 13000), {to: V(0, 0, 0), fresh: true}));
-  hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.position.set(-520, 1100, -330); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 1.2; sun.shadow.bias = -.0004;
-  Object.assign(sun.shadow.camera, {left: -860, right: 860, top: 720, bottom: -720, near: 200, far: 2400}); scene.add(hemi, sun);
+  hemi = new THREE.HemisphereLight(); sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 1.2; scene.add(hemi, sun); // aimed in aimSun()
   smoke = haze(); marks = tread(); arc = arcs(); shine = gloss(); scene.add(smoke, marks, shine, arc);
-  room(); surfaces();
+  room(); surfaces(); keepShadows();
 }
 function setTrack() { T = buildTrack(TRACKS[save.track]); const pos = T.pos; T.pos = (d, o) => pos(d, wide(d, o)); $('note').textContent = TRACKS[save.track].note; $('tName').textContent = $('where').textContent = TRACKS[save.track].name; $('tNum').textContent = `${save.track + 1} / ${TRACKS.length}`; $('tMap').innerHTML = thumb(TRACKS[save.track]); build(); }
 const viewTxt = () => { $('cam').textContent = $('vName').textContent = VIEWS[save.view]; };

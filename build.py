@@ -16,7 +16,7 @@ and downloads only what has really changed (see sw.js)."""
 import glob, hashlib, json, os, re, sys, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CODE = ['three.min', 'track', 'physics', 'settings', 'panels', 'race', 'simulation', 'scene', 'track-parts', 'cars', 'cameras', 'render', 'film', 'grass', 'sound', 'controls', 'main']
+CODE = ['three.min', 'track', 'physics', 'settings', 'panels', 'quality', 'race', 'simulation', 'scene', 'track-parts', 'chassis', 'cars', 'cameras', 'render', 'film', 'grass', 'shadows', 'sound', 'controls', 'main']
 
 def read(p):
     with open(os.path.join(HERE, p), encoding='utf-8') as f: return f.read()

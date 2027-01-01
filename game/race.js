@@ -18,7 +18,7 @@ let eager = false; // the player has already pressed Start, but the model of som
 function race() {
   if ($('dlg').open) $('dlg').close();
   audio(); document.activeElement?.blur(); eager = !ready(); $('start').textContent = eager ? 'Loading…' : 'Start'; if (eager) return;
-  mode('count'); paused = false; $('pause').textContent = 'Pause';
+  settle(); mode('count'); paused = false; $('pause').textContent = 'Pause';
   T.signs?.forEach(reset); T.toys?.forEach(putBack); cars = ids.map(newCar); parts = []; sparks = []; wipe(); time = 0; count = 0; winner = null; endAt = 0; sayOff = 0;
   say(); lamps(0); panels();
 }

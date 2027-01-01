@@ -47,29 +47,38 @@ function surfaces() {
   s2.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({side: THREE.BackSide, map: tex(16, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8d99a6'); g.addColorStop(.3, '#6d7986'); g.addColorStop(.46, '#a9b5c0'); g.addColorStop(.5, '#59636e'); g.addColorStop(1, '#20262d'); c.fillStyle = g; c.fillRect(0, 0, w, h); })})));
   for (let i = 0; i < 8; i++) { pane(i * Math.PI / 4, .3, 9, 7, 5); pane(i * Math.PI / 4 + .4, .72, 12, 5, 6); } pane(0, Math.PI / 2 - .01, 16, 16, 5);
   const shine = p.fromScene(s2, .004).texture;
-  // Plastic outdoors mirrors the sky, the horizon and the lawn, and softly the sun.
-  const s3 = new THREE.Scene(); s3.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({side: THREE.BackSide, map: tex(16, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4f96dc'); g.addColorStop(.3, '#9cc8ee'); g.addColorStop(.49, '#eaf4fb'); g.addColorStop(.52, '#8ba377'); g.addColorStop(1, '#4a6a3a'); c.fillStyle = g; c.fillRect(0, 0, w, h); })})));
-  const spot = new THREE.Mesh(new THREE.SphereGeometry(7, 16, 12), new THREE.MeshBasicMaterial({color: new THREE.Color(9, 8.4, 7)})); spot.position.copy(sun.position).setLength(40); s3.add(spot); const sky = p.fromScene(s3, .01).texture; p.dispose();
+  // The rails of the track are polished too, but round: the sky gets evenly brighter upwards, which gives each of them one soft highlight along the middle; the sides stay light enough to stand out sharply from the black road.
+  const s4 = new THREE.Scene(); s4.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 32), new THREE.ShaderMaterial({side: THREE.BackSide, vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec3 way; void main() { vec3 w = normalize(way); float a = atan(w.z, w.x), y = max(w.y, 0.); gl_FragColor = vec4(vec3(.4, .42, .46) + vec3(.62, .66, .7) * pow(y, 1.15) * (1. + .3 * sin(a * 3.) * (1. - y)), 1.); }'})));
+  const band = p.fromScene(s4, .01).texture;
+  // Plastic outdoors mirrors the sky, the horizon and the lawn, and softly the sun: by day a low golden one, at night the high moon.
+  const open = (way, hot, stops) => { const o = new THREE.Scene(), spot = new THREE.Mesh(new THREE.SphereGeometry(7, 16, 12), new THREE.MeshBasicMaterial({color: new THREE.Color(...hot)})); spot.position.copy(way).setLength(40);
+    o.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({side: THREE.BackSide, map: tex(16, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); stops.forEach((e, i) => g.addColorStop([0, .3, .49, .52, 1][i], e)); c.fillStyle = g; c.fillRect(0, 0, w, h); })})), spot); return p.fromScene(o, .01).texture; };
+  const sky = open(MOON, [9, 8.4, 7], ['#4f96dc', '#9cc8ee', '#eaf4fb', '#8ba377', '#4a6a3a']), gold = open(LOW_SUN, [11, 7.6, 4], ['#5f8fc6', '#a9c3dc', '#ffe3bd', '#8f9a62', '#46602f']); p.dispose();
   // One material for the whole car: each vertex carries the roughness, metalness and reflection strength (negative reflection = it glows).
-  const one = new THREE[PHONE ? 'MeshStandardMaterial' : 'MeshPhysicalMaterial']({...PHONE ? {} : {clearcoat: 1, clearcoatRoughness: .05} /* clear lacquer, only over the paint */, vertexColors: true, envMap: env, side: THREE.DoubleSide, shadowSide: THREE.BackSide}); // double-sided: body panels and wheel discs are thin surfaces
-  const low = one.clone(); // body: whatever faces down and is low is the underbody of dark silver metal
-  low.customProgramCacheKey = () => 'underbody'; low.onBeforeCompile = q => {
-    one.onBeforeCompile(q);
-    q.vertexShader = q.vertexShader.replace('varying vec3 vSurf;', 'varying vec3 vSurf; varying vec3 vLow;').replace('vSurf = surf;', 'vSurf = surf; vLow = vec3(normal.y, position.yz);');
-    q.fragmentShader = q.fragmentShader.replace('varying vec3 vSurf;', 'varying vec3 vSurf; varying vec3 vLow;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat edge = max(fwidth(vLow.x), .002), belly = step(0., vSurf.z) * step(vLow.y, 5.6) * (1. - smoothstep(-edge, edge, vLow.x + .5)); srf = mix(vSurf, vec3(.36, 1., 1.15), belly); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.125, .127, .132), belly);\nfloat thin = fwidth(vLow.z); diffuseColor.rgb *= 1. - .3 * paint * (1. - belly) * (1. - smoothstep(.04, .04 + thin, abs(vLow.z))) * (1. - smoothstep(.08, .4, thin));'); // a faint seam left by the mould along the middle
-  };
+  const one = new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, side: THREE.DoubleSide, shadowSide: THREE.BackSide}); // double-sided: body panels and wheel discs are thin surfaces
   one.onBeforeCompile = q => {
     q.uniforms.coat = COAT;
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 surf; varying vec3 vSurf;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float coat; varying vec3 vSurf; vec3 srf; float paint;').replace('#include <color_fragment>', 'srf = vSurf; paint = coat * (1. - smoothstep(.02, .05, abs(srf.x - .24)));\n#include <color_fragment>').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = srf.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = srf.y;')
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('* envMapIntensity;', '* envMapIntensity * max(srf.z, 0.);'))
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= paint;\n#endif')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        // Clear lacquer over the paint: one sharp reflection of the surroundings and of the sun. The full lacquer of three.js is computed for every light and slowed the game down.
+        if (paint > .01) {
+          float facing = max(dot(geometryNormal, geometryViewDir), 0.), gloss = paint * (.04 + .96 * pow(1. - facing, 5.)); vec3 glow = getIBLRadiance(geometryViewDir, geometryNormal, .05);
+          #if NUM_DIR_LIGHTS > 0
+            float hot = pow(max(dot(geometryNormal, normalize(directionalLights[0].direction + geometryViewDir)), 0.), 700.); glow += directionalLights[0].color * hot * 30. * smoothstep(.02, .08, max(reflectedLight.directDiffuse.r, max(reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b)));
+          #endif
+          reflectedLight.directDiffuse *= 1. - gloss; reflectedLight.indirectDiffuse *= 1. - gloss; reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, glow, gloss);
+        }`)
       .replace('#include <emissivemap_fragment>', 'if (srf.z < 0.) { totalEmissiveRadiance = vColor.rgb; diffuseColor.rgb = vec3(0.); }');
   };
-  const [shell, lowShell] = [one, low].map(m => { const e = m.clone(); e.side = THREE.FrontSide; e.onBeforeCompile = m.onBeforeCompile; e.customProgramCacheKey = m.customProgramCacheKey; return e; });
-  SURF = {one, low, shell, lowShell, s: new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, roughness: .04, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5}), env, shine, sky};
+  const shell = one.clone(); shell.side = THREE.FrontSide; shell.onBeforeCompile = one.onBeforeCompile;
+  SURF = {one, shell, s: new THREE.MeshStandardMaterial({vertexColors: true, envMap: env, roughness: .04, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5}), env, shine, band, sky, gold};
 }
+// The body of each car has its own copy of the material, it only knows where the rear axle is (see chassis.js).
+const tubs = {};
+const tub = id => tubs[id] ??= [SURF.one, SURF.shell].map(m => { const e = m.clone(), base = {value: -Math.min(...CARS[id].wheels.map(w => w[1]))}; e.envMapIntensity = m.envMapIntensity; e.customProgramCacheKey = () => 'underside'; e.onBeforeCompile = q => { m.onBeforeCompile(q); underside(q, base); }; return e; });
 const SHINE = {l: [.24, 0, .75], m: [.85, 0, .5], k: [.17, 1, 1.25], g: [.06, 0, 1.1], e: [1, 0, -1]};
 // Places of the decals on the shared sheet: [x, y, width, height]
 const SHEET = {roundel: [0, 0, 256, 256], num: [256, 0, 256, 220]}, SW = 512, SH = 256; // the cars carry only start numbers, no lettering; other decals of the model are left out
@@ -131,22 +140,25 @@ function guide() {
 }
 function body(id, col) { // group: the body and four wheels
   const A = CARS[id], G = geometry(id, col), g = new THREE.Group(), wheels = [];
-  const fill = (to, set, low) => { for (const cls in set) { const e = new THREE.Mesh(set[cls], cls === 'decal' ? stickers(id) : SURF[low && {one: 'low', shell: 'lowShell'}[cls] || cls]); e.castShadow = cls === 'one' || cls === 'shell'; e.receiveShadow = cls !== 's'; to.add(e); } };
+  const fill = (to, set, low) => { for (const cls in set) { const e = new THREE.Mesh(set[cls], cls === 'decal' ? stickers(id) : low && cls === 'one' ? tub(id)[0] : low && cls === 'shell' ? tub(id)[1] : SURF[cls]); e.receiveShadow = cls !== 's'; to.add(e); } };
   const {tail, ...rest} = G.body; fill(g, rest, true);
   skin.flare ??= tex(128, 128, (c, w) => { const f = c.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [p, q] of [[0, '#ff7a66e0'], [.22, '#ff3a30b0'], [.5, '#ff182450'], [1, '#ff102000']]) f.addColorStop(p, q); c.fillStyle = f; c.fillRect(0, 0, w, w); });
   const stop = {k: 0, aura: halo(tail), lens: new THREE.MeshBasicMaterial({color: STOP[0]}), glow: new THREE.MeshBasicMaterial({map: skin.flare, transparent: true, opacity: 0, visible: false, depthWrite: false, side: THREE.DoubleSide})}; g.add(new THREE.Mesh(tail, stop.lens), new THREE.Mesh(stop.aura, stop.glow));
   for (const [n, x, y, z] of A.wheels) { const w = new THREE.Group(), h = new THREE.Group(); w.position.set(x, y, z); w.rotation.order = 'YXZ'; if (z > 0) h.rotation.y = Math.PI; fill(h, G[n]); w.add(h); g.add(w); wheels.push({w, r: y, front: x > -12}); }
-  const w = new THREE.Mesh(guide(), SURF.one); w.castShadow = w.receiveShadow = true; g.add(w); wheels.push({w, r: Infinity, front: true}); // it turns with the slot but does not spin
-  return {g, wheels, stop};
+  const w = new THREE.Mesh(guide(), SURF.one); w.receiveShadow = true; g.add(w); wheels.push({w, r: Infinity, front: true}); // it turns with the slot but does not spin
+  return {g, wheels, stop, fine: g.children.filter(e => e.material !== stop.lens && e.material !== stop.glow)}; // fine = everything that the simple shape can replace
 }
 function headlight() { const e = new THREE.SpotLight(0xfff0c0, 11, 380, .46, .7, 0); e.position.set(8, 14, 0); e.castShadow = true; e.shadow.autoUpdate = false; e.shadow.mapSize.set(512, 512); e.shadow.camera.near = 10; e.shadow.radius = 0; e.shadow.bias = -.003; e.shadow.normalBias = 1; /* light does not pass through the track */ e.target.position.set(150, -6, 0); return e; }
 function model(i) {
   const g = new THREE.Group(), b = new THREE.Group(), id = save.cars[i], car = body(id, paintOf(i)); b.add(car.g);
   const lamp = headlight(); b.add(lamp, lamp.target);
   const mark = new THREE.Mesh(new THREE.ConeGeometry(7, 13, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({color: COL[i]})); mark.position.set(-17, TALL.includes(id) ? 42 : 34, 0); b.add(mark);
-  g.add(b); g.traverse(e => { e.renderOrder = -1; }); g.matrixAutoUpdate = false; scene.add(g); return {g, b, lamp, mark, id, wheels: car.wheels, stop: car.stop};
+  // The simplified car: it casts the shadow and stands in for the real one in the distant views of the other players.
+  const plain = paintOf(i) === CARS[id].colors.paint[0], shade = new THREE.Mesh(toyShape(id), SURF.one), far = plain && new THREE.Mesh(toyShape(id), tub(id)[0]); shade.castShadow = true; shade.visible = false; b.add(shade); if (far) { far.receiveShadow = true; far.visible = false; b.add(far); }
+  g.add(b); g.traverse(e => { e.renderOrder = -1; }); g.matrixAutoUpdate = false; scene.add(g); return {g, b, lamp, mark, id, shade, far, fine: car.fine, wheels: car.wheels, stop: car.stop};
 }
 let spare = []; // dark headlights for cars without a model: the number of lights stays the same, so the shaders are not compiled twice
+const simplify = (m, on) => { if (m?.far && m.far.visible !== on) { m.far.visible = on; for (const e of m.fine) e.visible = !on; } };
 function fleet() { // a car whose model has not arrived yet is not on the track
   for (const e of spare) { scene.remove(e); e.dispose(); } spare = ids.filter(i => !has(save.cars[i])).map(() => { const e = headlight(); e.intensity = 0; e.visible = night; scene.add(e); return e; });
   carM.forEach(c => { if (c) { scene.remove(c.g); c.lamp.dispose(); } }); carM = ids.map(i => has(save.cars[i]) ? model(i) : (fetchCar(save.cars[i]), null)); ids.forEach(i => carM[i] && hull(i)); carM.forEach(c => { if (c) c.lamp.visible = night; });
@@ -176,7 +188,7 @@ function showcase(dt) {
   }
   gleam(night ? .4 : 1);
 }
-const gleam = q => { for (const [k, v] of [['one', 1], ['low', 1], ['shell', 1], ['lowShell', 1], ['s', 1.5]]) SURF[k].envMapIntensity = v * q; };
+const gleam = q => { for (const [m, v] of [[SURF.one, 1], [SURF.shell, 1], [SURF.s, 1.5], ...Object.values(tubs).flat().map(m => [m, 1])]) m.envMapIntensity = v * q; };
 const asks = new Map();
 function show(img, id, col, first) { // a picture from the cache, or a job for later
   if (!typed) return; const key = id + col + save.comic; img.style.visibility = has(id) ? '' : 'hidden'; if (!has(id) || img.key === key) return; img.key = key; if (pics[key]) { img.src = pics[key]; return; }
@@ -195,10 +207,14 @@ function light() {
   skyTxt();
   if (!R) return;
   night = isNight();
-  hemi.intensity = night ? .95 : 1.9; hemi.color.set(night ? 0x8fb0ff : 0xffffff); hemi.groundColor.set(night ? 0x20283c : 0xd9b48c);
-  sun.intensity = night ? 1.1 : 2.3; sun.color.set(night ? 0xa9c2ff : 0xfff3dc); big.floor.color.set(night ? 0x97a1b9 : 0xdce3ed); big.net.ink.value.set(night ? 0xb4bed6 : 0xc6d2e0); scene.background.set(night ? 0x2f4268 : 0xdcf0ff); big.top.value.set(night ? 0x0b1326 : 0x1c8ae6);
-  smoke.material.uniforms.lit.value.set(night ? 0x9fb0d2 : 0xffffff); smoke.material.uniforms.dim.value.set(night ? 0x4c5a7c : 0xb4bcc8);
+  // The golden hour: warm light against a bluish shade. The sun is low, so the ground gets less than half of it; the comic needs a clearer difference between light and shade.
+  hemi.intensity = night ? .95 : save.comic ? 1.75 : 1.02; hemi.color.set(night ? 0x8fb0ff : 0xd6e2ff); hemi.groundColor.set(night ? 0x20283c : 0xc9a882);
+  sun.intensity = night ? 1.1 : save.comic ? 5.2 : 4.6; sun.color.set(night ? 0xa9c2ff : 0xffcf8c); big.floor.color.set(night ? 0x97a1b9 : 0xdce3ed).multiplyScalar(night ? 1 : 1.3); big.net.ink.value.set(night ? 0xb4bed6 : 0xc6d2e0);
+  scene.background.set(night ? 0x2f4268 : 0xffe6c4); big.top.value.set(night ? 0x0b1326 : 0x4a8fd0); big.glow.value.set(night ? 0x000000 : 0xffdc9a);
+  for (const e of big.lawn) { e.userData.own ??= e.material.color.clone(); e.material.color.copy(e.userData.own); if (!night) { const c = e.material.color; c.r *= save.comic ? 1.35 : 1.4; c.g *= save.comic ? 1.15 : 1.08; c.b *= .8; } } // low sun shines through the blades, the lawn turns yellowish
+  if (world) aimSun();
+  smoke.material.uniforms.lit.value.set(night ? 0x9fb0d2 : 0xfff3e0); smoke.material.uniforms.dim.value.set(night ? 0x4c5a7c : 0xb0b4c0);
   carM.forEach(c => { if (c) c.lamp.visible = night; }); for (const e of spare) e.visible = night;
-  for (const m of Object.values(skin)) if (m.userData?.env) m.envMapIntensity = m.userData.env * (night ? m.userData.night || .4 : 1);
+  for (const m of Object.values(skin)) if (m.userData?.env) { m.envMapIntensity = m.userData.env * (night ? m.userData.night || .4 : 1); if (m.envMap === SURF.sky || m.envMap === SURF.gold) m.envMap = night ? SURF.sky : SURF.gold; }
   if (SURF) gleam(night ? .4 : 1);
 }

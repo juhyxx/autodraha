@@ -22,7 +22,7 @@ $('pause').onclick = e => { setPause(!paused); e.currentTarget.blur(); }; $('bac
 const sndTxt = () => { $('snd').title = save.sound ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', save.sound); };
 $('snd').onclick = e => { save.sound = !save.sound; sndTxt(); store(); e.currentTarget.blur(); }; sndTxt();
 const lookTxt = () => { $('look').setAttribute('aria-pressed', save.comic); document.body.classList.toggle('comic', save.comic); };
-const setLook = () => { save.comic = !save.comic; lookTxt(); store(); $('pows').innerHTML = ''; if (skin.road) skin.road.bumpScale = save.comic ? 0 : .5; skin.road?.map.redo(); skin.tile?.map.redo(); skin.off?.redo(); dress(); garage(); };
+const setLook = () => { save.comic = !save.comic; lookTxt(); store(); $('pows').innerHTML = ''; if (skin.road) skin.road.bumpScale = save.comic ? 0 : .5; skin.road?.map.redo(); skin.tile?.map.redo(); skin.off?.redo(); dress(); light(); resize(); garage(); };
 function skyTxt() { const n = isNight(); $('sky').title = n ? 'Night (N)' : 'Day (N)'; $('sky').setAttribute('aria-pressed', n); }
 const setSky = () => { save.sky = document.documentElement.dataset.theme = isNight() ? 'light' : 'dark'; store(); }; // the MutationObserver switches the lights
 if (['light', 'dark'].includes(save.sky)) document.documentElement.dataset.theme = save.sky;

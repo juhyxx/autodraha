@@ -1,12 +1,12 @@
 /* ---------- Main loop ---------- */
-let last = 0, beat = 1 / 60, gaps = [], odd = 0, held120 = 0, acc = 0, slow = 0, seen = 0;
+let last = 0, beat = 1 / 60, gaps = [], odd = 0, held120 = 0, acc = 0;
 function frame(t) {
   requestAnimationFrame(frame);
   let dt = Math.min(.1, (t - last) / 1000 || 0);
   if (dt > .003 && dt < .06) { gaps.push(dt); if (gaps.length > 60) gaps.shift(); if (gaps.length % 20 === 0) beat = [...gaps].sort((a, b) => a - b)[gaps.length >> 2]; }
   // On displays with 120 Hz and more every second frame is drawn: a steady 60 is better than a wavering 90.
   const every = Math.max(1, Math.round(1 / 62 / beat)); if (every > 1 && ++odd % every) { held120 += dt; last = t; return; }
-  dt = Math.min(.1, dt + held120); held120 = 0; last = t;
+  dt = Math.min(.1, dt + held120); held120 = 0; last = t; const real = dt;
   // The browser reports time a little imprecisely; it is rounded to whole display frames so that the picture does not shake.
   const k = Math.round(dt / beat); if (k && Math.abs(dt - k * beat) < beat * .3) dt = k * beat;
   if (!paused && phase !== 'done' && ready() && !(phase === 'menu' && calm.matches)) {
@@ -14,8 +14,7 @@ function frame(t) {
   }
   if (!paused) drift(dt);
   work(); hum(); panels(); showcase(dt); draw(paused ? 0 : dt);
-  // When the computer cannot keep up and frames are dropped, the resolution goes down.
-  if (dt < .1 && phase !== 'menu' && !paused) { seen++; if (dt > Math.max(beat, 1 / 62) * 1.5) slow++; if (seen === 60) { const least = Math.max(.8, Math.min(2, devicePixelRatio || 1) / 2); if (slow > 8 && ratio > least) { ratio = Math.max(least, ratio * .85); resize(); } else if (slow > 8) rich = false; /* the last resort: no corner shades and no blur */ seen = slow = 0; } }
+  watch(real, t);
 }
 function boot(d) {
   seats(); init3d(); setTrack(); viewTxt(); toMenu(); if (!R) say('3D graphics (WebGL) is turned off in this browser.');

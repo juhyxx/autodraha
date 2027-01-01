@@ -187,7 +187,7 @@ const mat = (color, o = {}) => new THREE.MeshPhongMaterial({color, shininess: 25
 const MATS = {}; const M = (c, o) => MATS[c + JSON.stringify(o || '')] ??= Object.assign(mat(c, o), {plain: !o});
 const G = {}; // shared shapes
 function shapes() {
-  Object.assign(G, {box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 20), ball: new THREE.SphereGeometry(1, 20, 14), plane: new THREE.PlaneGeometry(1, 1)});
+  Object.assign(G, {box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 20), leg: new THREE.CylinderGeometry(1, 1, 1, 14), leg8: new THREE.CylinderGeometry(1, 1, 1, 9), ball: new THREE.SphereGeometry(1, 14, 10), plane: new THREE.PlaneGeometry(1, 1)});
 }
 // Identical objects are drawn at once (InstancedMesh) so that a mobile can cope too.
 let pile, tag = null;
@@ -198,7 +198,11 @@ const put3 = (g, m, x, y, z, sx, sy, sz, q, parent, color) => {
   const k = g.uuid + m.uuid; (pile.get(k) || pile.set(k, {g, m, l: []}).get(k)).l.push([a, color, tag]);
 };
 function flush(to, shadow = true) {
-  for (const {g, m, l} of pile.values()) {
+  const lots = []; for (const {g, m, l} of pile.values()) { // many small parts are divided by place, so that those out of view are not drawn
+    if (l.length < 60) { lots.push({g, m, l}); continue; }
+    const cells = new Map(); for (const q of l) { const e = q[0].elements, k = Math.floor(e[12] / 650) + '/' + Math.floor(e[14] / 650); (cells.get(k) || cells.set(k, []).get(k)).push(q); } for (const c of cells.values()) lots.push({g, m, l: c});
+  }
+  for (const {g, m, l} of lots) {
     const e = new THREE.InstancedMesh(g, m, l.length); l.forEach(([a, c, o], i) => { e.setMatrixAt(i, a); o?.parts.push([e, i, a]); if (c) e.setColorAt(i, c.isColor ? c : new THREE.Color(c)); });
     e.castShadow = shadow; e.receiveShadow = true; e.computeBoundingSphere(); to.add(e);
   }
@@ -269,10 +273,10 @@ function room() {
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb = mix(min(gl_FragColor.rgb, 1.) * mix(vec3(1.), ink, cloth(vNet / 200.)), far, smoothstep(2500., 11000., length(vNet - cameraPosition.xz)));');
   };
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(32000, 32000), ground); floor.rotation.x = -Math.PI / 2; floor.position.y = -2; floor.receiveShadow = true; g.add(floor);
-  // The sky is infinitely far away: a sphere around each camera, from a light horizon to blue at the top.
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 24), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {far: big.net.far, top: big.top = {value: new THREE.Color()}},
+  // The sky is infinitely far away: a sphere around each camera, from a light horizon to blue at the top, by day with a glow around the low sun.
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 24), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, uniforms: {far: big.net.far, top: big.top = {value: new THREE.Color()}, glow: big.glow = {value: new THREE.Color()}, sunny: {value: LOW_SUN}},
     vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position.z = gl_Position.w * .999999; }',
-    fragmentShader: 'uniform vec3 far, top; varying vec3 way; void main() { gl_FragColor = vec4(mix(far, top, pow(smoothstep(-.02, .42, normalize(way).y), .6)), 1.);\n#include <colorspace_fragment>\n}'})); sky.frustumCulled = false; g.add(sky);
+    fragmentShader: 'uniform vec3 far, top, glow, sunny; varying vec3 way; void main() { vec3 w = normalize(way); float a = max(dot(w, sunny), 0.); vec3 c = mix(far, top, pow(smoothstep(-.02, .42, w.y), .6)); if (glow.r > 0.) c = mix(c, glow, .5 * pow(a, 6.) + .45 * pow(a, 70.)) + vec3(7., 5.6, 3.4) * smoothstep(.9989, .9995, a); gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}'})); sky.frustumCulled = false; g.add(sky);
   const rr = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h); s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h); return new THREE.ShapeGeometry(s, 10); };
   // Lawn: mown stripes and single blades; they are drawn over the edge too, so that the texture tiles.
   const lawn = tex(1024, 1024, (c, w) => {

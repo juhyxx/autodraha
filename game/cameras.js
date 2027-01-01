@@ -24,7 +24,7 @@ function aim(yaw, el, d, t) { big.position.set(t.x + Math.sin(yaw) * Math.cos(el
 function resize() {
   if (!R) return; const st = $('stage'), own = ids.length > 2 && phase !== 'menu' && !shared(); document.body.classList.toggle('corners', own); strip = own ? BAR : 0;
   view = {w: Math.max(1, st.clientWidth), h: Math.max(1, st.clientHeight)}; $('pls').style.setProperty('--cols', across());
-  R.setPixelRatio(ratio); R.setSize(view.w, view.h, false); fit(); panes();
+  ratio = sharp(); R.setPixelRatio(ratio); R.setSize(view.w, view.h, false); fit(); panes();
 }
 function panes() {
   const on = R && !shared(); $('mini').hidden = !on;
